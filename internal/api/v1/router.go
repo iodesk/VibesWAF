@@ -25,31 +25,31 @@ import (
 )
 
 type Router struct {
-	ruleHandler          *handler.RuleHandler
-	appHandler           *handler.AppHandler
-	wafHandler           *handler.WAFHandler
-	logHandler           *handler.LogHandler
-	analyticsHandler     *handler.AnalyticsHandler
-	healthHandler        *handler.HealthHandler
-	rateLimitHandler     *handler.RateLimitHandler
-	botPatternHandler    *handler.BotPatternHandler
-	botIPRangeHandler    *handler.BotIPRangeHandler
-	settingsHandler      *handler.SettingsHandler
-	ipAccessHandler      *handler.IPAccessHandler
-	ipReputationHandler  *handler.IPReputationHandler
-	authHandler          *handler.AuthHandler
-	performanceHandler   *handler.PerformanceHandler
-	certificateHandler   *handler.CertificateHandler
-	cacheHandler         *handler.CacheHandler
-	fingerprintHandler   *handler.FingerprintHandler
-	authMiddleware       *middleware.AuthMiddleware
-	rateLimitMiddleware  *middleware.RateLimitMiddleware
-	botService           *service.BotDetectionService
-	challengeStore       *challenge.Store
-	challengeRegistry    *challenge.Registry
-	logger               *logger.Clickhouse
-	uiHandler            http.Handler
-	dashboardHost        string // e.g. "panel.vibeswaf.com"
+	ruleHandler         *handler.RuleHandler
+	appHandler          *handler.AppHandler
+	wafHandler          *handler.WAFHandler
+	logHandler          *handler.LogHandler
+	analyticsHandler    *handler.AnalyticsHandler
+	healthHandler       *handler.HealthHandler
+	rateLimitHandler    *handler.RateLimitHandler
+	botPatternHandler   *handler.BotPatternHandler
+	botIPRangeHandler   *handler.BotIPRangeHandler
+	settingsHandler     *handler.SettingsHandler
+	ipAccessHandler     *handler.IPAccessHandler
+	ipReputationHandler *handler.IPReputationHandler
+	authHandler         *handler.AuthHandler
+	performanceHandler  *handler.PerformanceHandler
+	certificateHandler  *handler.CertificateHandler
+	cacheHandler        *handler.CacheHandler
+	fingerprintHandler  *handler.FingerprintHandler
+	authMiddleware      *middleware.AuthMiddleware
+	rateLimitMiddleware *middleware.RateLimitMiddleware
+	botService          *service.BotDetectionService
+	challengeStore      *challenge.Store
+	challengeRegistry   *challenge.Registry
+	logger              *logger.Clickhouse
+	uiHandler           http.Handler
+	dashboardHost       string // e.g. "panel.vibeswaf.com"
 }
 
 func NewRouter(
@@ -309,6 +309,11 @@ func (rt *Router) handleAppRoutes(w http.ResponseWriter, r *http.Request) {
 
 	if strings.HasPrefix(path, "/api/v1/apps/") && r.Method == http.MethodGet && !strings.Contains(path[len("/api/v1/apps/"):], "/") {
 		rt.appHandler.GetApp(w, r)
+		return
+	}
+
+	if strings.HasSuffix(path, "/enabled") && r.Method == http.MethodPut {
+		rt.appHandler.ToggleEnabled(w, r)
 		return
 	}
 
@@ -806,9 +811,9 @@ func (rt *Router) handleWAFVerify(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var req struct {
-		ChallengeID string                    `json:"challenge_id"`
-		Answer      int                       `json:"answer"`
-		Duration    int64                     `json:"duration"`
+		ChallengeID string                      `json:"challenge_id"`
+		Answer      int                         `json:"answer"`
+		Duration    int64                       `json:"duration"`
 		Trajectory  []challenge.TrajectoryPoint `json:"trajectory"`
 		Signals     challenge.ChallengeSignals  `json:"signals"`
 	}

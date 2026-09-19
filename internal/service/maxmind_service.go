@@ -14,36 +14,32 @@ import (
 	"github.com/oschwald/maxminddb-golang"
 )
 
-
 type MaxMindService struct {
 	mu sync.RWMutex
 
 	countryDB *geoip2.Reader
-	asnDB *geoip2.Reader
+	asnDB     *geoip2.Reader
 
 	countryPath string
-	asnPath string
-	
-	asnOrgMap map[uint]string
+	asnPath     string
+
+	asnOrgMap      map[uint]string
 	datacenterASNs map[uint]bool
 }
 
-
 type GeoIPResult struct {
-	Country string
-	CountryCode string
-	ASN uint
-	ASNOrg string
+	Country      string
+	CountryCode  string
+	ASN          uint
+	ASNOrg       string
 	IsDatacenter bool
 }
-
 
 func NewMaxMindService(dbPath string) (*MaxMindService, error) {
 	service := &MaxMindService{
 		countryPath: filepath.Join(dbPath, "GeoLite2-Country.mmdb"),
-		asnPath: filepath.Join(dbPath, "GeoLite2-ASN.mmdb"),
+		asnPath:     filepath.Join(dbPath, "GeoLite2-ASN.mmdb"),
 	}
-
 
 	if err := service.loadDatabases(); err != nil {
 		return nil, err
@@ -53,11 +49,9 @@ func NewMaxMindService(dbPath string) (*MaxMindService, error) {
 	return service, nil
 }
 
-
 func (s *MaxMindService) loadDatabases() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-
 
 	if _, err := os.Stat(s.countryPath); err == nil {
 		db, err := geoip2.Open(s.countryPath)
@@ -128,7 +122,6 @@ func (s *MaxMindService) buildDatacenterSet() error {
 	return nil
 }
 
-
 func (s *MaxMindService) Lookup(ipStr string) (*GeoIPResult, error) {
 	ip := net.ParseIP(ipStr)
 	if ip == nil {
@@ -166,7 +159,6 @@ func (s *MaxMindService) Lookup(ipStr string) (*GeoIPResult, error) {
 	return result, nil
 }
 
-
 func (s *MaxMindService) IsDatacenterASN(asn uint) bool {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
@@ -192,38 +184,37 @@ func isDatacenterOrg(orgName string) bool {
 	if orgName == "" {
 		return false
 	}
-	
+
 	orgLower := strings.ToLower(orgName)
-	
+
 	datacenterKeywords := []string{
 		// Major cloud providers
 		"amazon", "aws", "ec2", "cloudfront",
 		"google", "gcp", "google cloud",
 		"microsoft", "azure", "windows azure",
 		"alibaba", "aliyun",
-		
+
 		// Popular hosting/VPS providers
 		"digitalocean", "linode", "vultr",
 		"ovh", "hetzner", "hostpapa",
 		"scaleway", "upcloud", "packet",
-		
+
 		// CDN providers
 		"cloudflare", "fastly", "akamai", "keycdn",
-		
+
 		// Other datacenter indicators
 		"datacenter", "colo", "hosting", "vps",
 		"dedicated", "server", "cloud",
 	}
-	
+
 	for _, keyword := range datacenterKeywords {
 		if strings.Contains(orgLower, keyword) {
 			return true
 		}
 	}
-	
+
 	return false
 }
-
 
 func (s *MaxMindService) Close() error {
 	s.mu.Lock()

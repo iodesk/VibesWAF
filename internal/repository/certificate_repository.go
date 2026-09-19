@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/lib/pq"
 	"github.com/iodesk/VibesWAF/internal/model"
+	"github.com/lib/pq"
 )
 
 type CertificateRepository struct {

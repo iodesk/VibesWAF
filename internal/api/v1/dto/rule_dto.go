@@ -1,6 +1,5 @@
 package dto
 
-
 type RuleCreateRequest struct {
 	Name          string   `json:"name"`
 	Scope         string   `json:"scope"`
@@ -14,7 +13,6 @@ type RuleCreateRequest struct {
 	Description   string   `json:"description"`
 }
 
-
 type RuleUpdateRequest struct {
 	Name          string   `json:"name"`
 	Scope         string   `json:"scope"`
@@ -27,7 +25,6 @@ type RuleUpdateRequest struct {
 	Enabled       bool     `json:"enabled"`
 	Description   string   `json:"description"`
 }
-
 
 type RuleResponse struct {
 	ID                  int         `json:"id"`
@@ -44,34 +41,28 @@ type RuleResponse struct {
 	Description         string      `json:"description"`
 }
 
-
 type ValidateExpressionRequest struct {
 	Expression string `json:"expression"`
 }
-
 
 type ValidateExpressionResponse struct {
 	Valid bool   `json:"valid"`
 	Error string `json:"error,omitempty"`
 }
 
-
 type ErrorResponse struct {
 	Error   string `json:"error"`
 	Message string `json:"message,omitempty"`
 }
-
 
 type SuccessResponse struct {
 	Success bool   `json:"success"`
 	Message string `json:"message,omitempty"`
 }
 
-
 type RuleReorderRequest struct {
 	RuleIDs []int `json:"rule_ids"`
 }
-
 
 type FieldMetadata struct {
 	Name             string             `json:"name"`
@@ -80,14 +71,12 @@ type FieldMetadata struct {
 	Description      string             `json:"description"`
 }
 
-
 type OperatorMetadata struct {
 	Value       string `json:"value"`
 	Label       string `json:"label"`
 	Symbol      string `json:"symbol"`
 	Description string `json:"description,omitempty"`
 }
-
 
 type FieldMetadataResponse struct {
 	Fields []FieldMetadata `json:"fields"`

@@ -36,12 +36,12 @@ type indexedPattern struct {
 }
 
 type botState struct {
-	patterns      []model.BotPattern
-	knownBots     []string
-	allPatterns   []indexedPattern
-	whitelist     []model.BotWhitelist
-	botConfig     model.BotConfig
-	scorer        *scoring.Scorer
+	patterns    []model.BotPattern
+	knownBots   []string
+	allPatterns []indexedPattern
+	whitelist   []model.BotWhitelist
+	botConfig   model.BotConfig
+	scorer      *scoring.Scorer
 }
 
 // dnsResult caches a three-step bot DNS verification result.
@@ -375,10 +375,10 @@ func (s *BotDetectionService) isKnownBotUA(ua string, st *botState) bool {
 
 // verifyResult holds the outcome of a full three-step bot DNS verification.
 type verifyResult struct {
-	verified     bool
-	failedStep   string // "ip_range_miss", "reverse_dns", "forward_dns"
-	hostname     string // matched hostname from reverse DNS
-	evidence     string // human-readable step-by-step result
+	verified   bool
+	failedStep string // "ip_range_miss", "reverse_dns", "forward_dns"
+	hostname   string // matched hostname from reverse DNS
+	evidence   string // human-readable step-by-step result
 }
 
 // verifyBotIPCached checks Redis first, then in-memory fallback.

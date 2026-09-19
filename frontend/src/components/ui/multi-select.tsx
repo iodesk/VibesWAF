@@ -35,7 +35,7 @@ export function MultiSelect({ values, onChange, type = 'text' }: MultiSelectProp
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5 min-h-[36px] w-full rounded border border-border bg-background px-2 py-1.5 text-sm focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+    <div className="flex flex-wrap items-center gap-1.5 min-h-9 w-full rounded border border-border bg-background px-2 py-1.5 text-sm focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
       {/* Selected Values as inline badges */}
       {values.map((value) => (
         <span
@@ -46,7 +46,7 @@ export function MultiSelect({ values, onChange, type = 'text' }: MultiSelectProp
           <button
             type="button"
             onClick={() => handleRemove(value)}
-            className="hover:text-red-600 transition-colors"
+            className="hover:text-danger transition-colors"
           >
             <X className="w-3 h-3" />
           </button>
@@ -60,7 +60,7 @@ export function MultiSelect({ values, onChange, type = 'text' }: MultiSelectProp
         onChange={(e) => setInputValue(e.target.value)}
         onKeyDown={handleKeyDown}
         placeholder={values.length === 0 ? 'Type value and press Enter...' : 'Add more...'}
-        className="flex-1 min-w-[120px] outline-none bg-transparent text-sm"
+        className="flex-1 min-w-30 outline-none bg-transparent text-sm"
       />
     </div>
   )

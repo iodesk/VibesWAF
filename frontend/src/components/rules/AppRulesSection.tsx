@@ -300,7 +300,7 @@ export function AppRulesSection({ appId }: AppRulesSectionProps) {
                       onClick={() => setBuilderMode('visual')}
                       className={`px-3 py-1 text-xs font-medium rounded-l transition-colors ${
                         builderMode === 'visual'
-                          ? 'btn-primary text-white'
+                          ? 'btn-primary text-primary-foreground'
                           : 'text-muted-foreground hover:bg-background/50'
                       }`}
                     >
@@ -312,7 +312,7 @@ export function AppRulesSection({ appId }: AppRulesSectionProps) {
                       onClick={() => setBuilderMode('raw')}
                       className={`px-3 py-1 text-xs font-medium rounded-r transition-colors ${
                         builderMode === 'raw'
-                          ? 'btn-primary text-white'
+                          ? 'btn-primary text-primary-foreground'
                           : 'text-muted-foreground hover:bg-background/50'
                       }`}
                     >
@@ -353,7 +353,7 @@ export function AppRulesSection({ appId }: AppRulesSectionProps) {
 
               {builderMode === 'visual' && currentExpression && (
                 <div className="space-y-1">
-                  <Label className="text-xs text-muted-foreground">Preview:</Label>
+                  <Label className="text-muted-foreground">Preview:</Label>
                   <div className="bg-secondary/50 p-3 rounded border border-border">
                     <code className="text-sm font-mono">{currentExpression}</code>
                   </div>
@@ -363,7 +363,7 @@ export function AppRulesSection({ appId }: AppRulesSectionProps) {
               {validationResult && (
                 <div
                   className={`flex items-center gap-2 text-sm ${
-                    validationResult.valid ? 'text-green-600' : 'text-red-600'
+                    validationResult.valid ? 'text-success' : 'text-danger'
                   }`}
                 >
                   {validationResult.valid ? (
@@ -534,25 +534,25 @@ export function AppRulesSection({ appId }: AppRulesSectionProps) {
               <thead className="sticky top-0 bg-background/95 backdrop-blur-sm border-b border-border z-10">
                 <tr>
                   <th className="w-10" />
-                  <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6">
+                  <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6">
                     Priority
                   </th>
-                  <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6 w-48">
+                  <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6 w-48">
                     Rule Name
                   </th>
-                  <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6">
+                  <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6">
                     Expression
                   </th>
-                  <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6 w-24">
+                  <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6 w-24">
                     Events
                   </th>
-                  <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6 w-32">
+                  <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6 w-32">
                     Action
                   </th>
-                  <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6 w-32">
+                  <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6 w-32">
                     Status
                   </th>
-                  <th className="text-right text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6 w-32">
+                  <th className="text-right text-xs font-semibold text-muted-foreground py-4 px-6 w-32">
                     Actions
                   </th>
                 </tr>

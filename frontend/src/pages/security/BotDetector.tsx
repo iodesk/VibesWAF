@@ -409,7 +409,7 @@ export default function BotDetector() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Total Patterns</p>
+                <p className="text-sm font-medium text-muted-foreground">Total Patterns</p>
                 <div className="text-xl font-bold mt-1">{patterns?.length || 0}</div>
               </div>
               <div className="p-2 rounded-md icon-container-primary">
@@ -422,7 +422,7 @@ export default function BotDetector() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Active Rules</p>
+                <p className="text-sm font-medium text-muted-foreground">Active Rules</p>
                 <div className="text-xl font-bold mt-1">
                   {patterns?.filter(p => p.enabled).length || 0}
                 </div>
@@ -443,7 +443,7 @@ export default function BotDetector() {
               <Globe className="w-4 h-4 icon-neutral" />
               <CardTitle className="text-sm font-semibold">Header Detection Scores</CardTitle>
             </div>
-            <Button size="sm" className="h-8 text-xs px-3 btn-primary text-white hover:opacity-90 shadow-none" onClick={handleOpenRulesDialog}>
+            <Button size="sm" className="h-8 text-xs px-3 btn-primary text-primary-foreground hover:opacity-90 shadow-none" onClick={handleOpenRulesDialog}>
               <SquarePen className="w-3 h-3 mr-1.5" />
               Adjust
             </Button>
@@ -454,27 +454,27 @@ export default function BotDetector() {
                 {/* Default visible: 6 most important rules */}
                 <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
                   <span className="text-xs font-medium text-foreground">Missing User-Agent</span>
-                  <Badge className="bg-foreground text-background font-mono text-xs">+{botConfig?.rules.missing_user_agent}</Badge>
+                  <Badge className="bg-foreground text-background font-mono ">+{botConfig?.rules.missing_user_agent}</Badge>
                 </div>
                 <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
                   <span className="text-xs font-medium text-foreground">Short User-Agent</span>
-                  <Badge className="bg-foreground text-background font-mono text-xs">+{botConfig?.rules.short_user_agent}</Badge>
+                  <Badge className="bg-foreground text-background font-mono ">+{botConfig?.rules.short_user_agent}</Badge>
                 </div>
                 <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
                   <span className="text-xs font-medium text-foreground">Missing Accept</span>
-                  <Badge className="bg-foreground text-background font-mono text-xs">+{botConfig?.rules.missing_accept}</Badge>
+                  <Badge className="bg-foreground text-background font-mono ">+{botConfig?.rules.missing_accept}</Badge>
                 </div>
                 <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
                   <span className="text-xs font-medium text-foreground">Generic Accept (*/*)</span>
-                  <Badge className="bg-foreground text-background font-mono text-xs">+{botConfig?.rules.generic_accept}</Badge>
+                  <Badge className="bg-foreground text-background font-mono ">+{botConfig?.rules.generic_accept}</Badge>
                 </div>
                 <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
                   <span className="text-xs font-medium text-foreground">Missing Accept-Language</span>
-                  <Badge className="bg-foreground text-background font-mono text-xs">+{botConfig?.rules.missing_accept_language}</Badge>
+                  <Badge className="bg-foreground text-background font-mono ">+{botConfig?.rules.missing_accept_language}</Badge>
                 </div>
                 <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
                   <span className="text-xs font-medium text-foreground">Headless Browser</span>
-                  <Badge className="bg-foreground text-background font-mono text-xs">+{botConfig?.rules.headless_browser || 0}</Badge>
+                  <Badge className="bg-foreground text-background font-mono ">+{botConfig?.rules.headless_browser || 0}</Badge>
                 </div>
 
                 {/* Expanded: remaining rules */}
@@ -482,59 +482,59 @@ export default function BotDetector() {
                   <>
                     <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
                       <span className="text-xs font-medium text-foreground">Missing Sec-Fetch</span>
-                      <Badge className="bg-foreground text-background font-mono text-xs">+{botConfig?.rules.missing_sec_fetch}</Badge>
+                      <Badge className="bg-foreground text-background font-mono ">+{botConfig?.rules.missing_sec_fetch}</Badge>
                     </div>
                     <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
                       <span className="text-xs font-medium text-foreground">Missing Accept-Encoding</span>
-                      <Badge className="bg-foreground text-background font-mono text-xs">+{botConfig?.rules.missing_accept_encoding}</Badge>
+                      <Badge className="bg-foreground text-background font-mono ">+{botConfig?.rules.missing_accept_encoding}</Badge>
                     </div>
                     <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
                       <span className="text-xs font-medium text-foreground">Incomplete Sec-Fetch</span>
-                      <Badge className="bg-foreground text-background font-mono text-xs">+{botConfig?.rules.incomplete_sec_fetch}</Badge>
+                      <Badge className="bg-foreground text-background font-mono ">+{botConfig?.rules.incomplete_sec_fetch}</Badge>
                     </div>
                     <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
                       <span className="text-xs font-medium text-foreground">No Browser Indicators</span>
-                      <Badge className="bg-foreground text-background font-mono text-xs">+{botConfig?.rules.no_browser_indicators}</Badge>
+                      <Badge className="bg-foreground text-background font-mono ">+{botConfig?.rules.no_browser_indicators}</Badge>
                     </div>
                     <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
                       <span className="text-xs font-medium text-foreground">Chromium Missing Sec-CH-UA</span>
-                      <Badge className="bg-foreground text-background font-mono text-xs">+{botConfig?.rules.chromium_missing_sec_ch_ua}</Badge>
+                      <Badge className="bg-foreground text-background font-mono ">+{botConfig?.rules.chromium_missing_sec_ch_ua}</Badge>
                     </div>
                     <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
                       <span className="text-xs font-medium text-foreground">Chromium Missing Sec-Fetch</span>
-                      <Badge className="bg-foreground text-background font-mono text-xs">+{botConfig?.rules.chromium_missing_sec_fetch}</Badge>
+                      <Badge className="bg-foreground text-background font-mono ">+{botConfig?.rules.chromium_missing_sec_fetch}</Badge>
                     </div>
                     <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
                       <span className="text-xs font-medium text-foreground">Firefox Has Sec-CH-UA</span>
-                      <Badge className="bg-foreground text-background font-mono text-xs">+{botConfig?.rules.firefox_has_sec_ch_ua}</Badge>
+                      <Badge className="bg-foreground text-background font-mono ">+{botConfig?.rules.firefox_has_sec_ch_ua}</Badge>
                     </div>
                     <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
                       <span className="text-xs font-medium text-foreground">Wildcard Accept + Browser UA</span>
-                      <Badge className="bg-foreground text-background font-mono text-xs">+{botConfig?.rules.wildcard_accept_browser_ua}</Badge>
+                      <Badge className="bg-foreground text-background font-mono ">+{botConfig?.rules.wildcard_accept_browser_ua}</Badge>
                     </div>
                     <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
                       <span className="text-xs font-medium text-foreground">No Gzip or Brotli</span>
-                      <Badge className="bg-foreground text-background font-mono text-xs">+{botConfig?.rules.no_gzip_or_br}</Badge>
+                      <Badge className="bg-foreground text-background font-mono ">+{botConfig?.rules.no_gzip_or_br}</Badge>
                     </div>
                     <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
                       <span className="text-xs font-medium text-foreground">Geo-Lang Mismatch</span>
-                      <Badge className="bg-foreground text-background font-mono text-xs">+{botConfig?.rules.geo_lang_mismatch}</Badge>
+                      <Badge className="bg-foreground text-background font-mono ">+{botConfig?.rules.geo_lang_mismatch}</Badge>
                     </div>
                     <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
                       <span className="text-xs font-medium text-foreground">Repeat No Cookie</span>
-                      <Badge className="bg-foreground text-background font-mono text-xs">+{botConfig?.rules.repeat_no_cookie}</Badge>
+                      <Badge className="bg-foreground text-background font-mono ">+{botConfig?.rules.repeat_no_cookie}</Badge>
                     </div>
                     <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
                       <span className="text-xs font-medium text-foreground">Burst Rate</span>
-                      <Badge className="bg-foreground text-background font-mono text-xs">+{botConfig?.rules.burst_rate}</Badge>
+                      <Badge className="bg-foreground text-background font-mono ">+{botConfig?.rules.burst_rate}</Badge>
                     </div>
                     <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
                       <span className="text-xs font-medium text-foreground">Regular Interval</span>
-                      <Badge className="bg-foreground text-background font-mono text-xs">+{botConfig?.rules.regular_interval}</Badge>
+                      <Badge className="bg-foreground text-background font-mono ">+{botConfig?.rules.regular_interval}</Badge>
                     </div>
                     <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border/50">
                       <span className="text-xs font-medium text-foreground">Unknown Browser/Bot</span>
-                      <Badge className="bg-foreground text-background font-mono text-xs">+{botConfig?.rules.unknown_browser_bot}</Badge>
+                      <Badge className="bg-foreground text-background font-mono ">+{botConfig?.rules.unknown_browser_bot}</Badge>
                     </div>
                   </>
                 )}
@@ -573,8 +573,8 @@ export default function BotDetector() {
                 <Globe className="w-4 h-4" />
               </div>
               <div className="space-y-0.5">
-                <p className="text-sm font-bold text-foreground">DNS Bot Verification</p>
-                <p className="text-[11px] text-muted-foreground/70">When enabled, verifies good bot IPs via reverse/forward DNS lookup on cache miss (adds latency on first request).</p>
+                <p className="text-sm font-medium text-foreground">DNS Bot Verification</p>
+                <p className="text-xs text-muted-foreground/70">When enabled, verifies good bot IPs via reverse/forward DNS lookup on cache miss (adds latency on first request).</p>
               </div>
             </div>
             <Switch
@@ -603,9 +603,9 @@ export default function BotDetector() {
             <div className="flex items-center gap-2">
               <Network className="w-4 h-4 icon-neutral" />
               <CardTitle className="text-sm font-semibold">Verified Bot IP Ranges</CardTitle>
-              <Badge className="bg-muted text-muted-foreground text-[9px] px-1.5 py-0 font-bold">{ipRanges?.length || 0}</Badge>
+              <Badge className="bg-muted text-muted-foreground px-1.5 py-0 ">{ipRanges?.length || 0}</Badge>
             </div>
-            <Button size="sm" className="h-8 text-xs px-3 btn-primary text-white hover:opacity-90 shadow-none" onClick={() => handleOpenIPRangeDialog()}>
+            <Button size="sm" className="h-8 text-xs px-3 btn-primary text-primary-foreground hover:opacity-90 shadow-none" onClick={() => handleOpenIPRangeDialog()}>
               <Plus className="w-3 h-3 mr-1.5" />
               Add Provider
             </Button>
@@ -618,37 +618,37 @@ export default function BotDetector() {
                     <div className="flex items-center justify-between">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1">
-                          <span className="text-xs font-bold text-foreground">{item.name}</span>
-                          <Badge className={`text-[9px] px-1.5 py-0 ${item.source_type === 'json_url' ? 'bg-blue-500/10 text-blue-600' : 'bg-amber-500/10 text-amber-600'}`}>
+                          <span className="text-xs font-medium text-foreground">{item.name}</span>
+                          <Badge className={` px-1.5 py-0 ${item.source_type === 'json_url' ? 'bg-primary/10 text-primary' : 'bg-warning/10 text-warning'}`}>
                             {item.source_type === 'json_url' ? 'JSON URL' : 'Manual'}
                           </Badge>
                           {item.enabled ? (
                             <div className="flex items-center gap-1">
                               <div className="w-1.5 h-1.5 rounded-full status-active" />
-                              <span className="text-[9px] text-muted-foreground">Active</span>
+                              <span className="text-sm text-muted-foreground">Active</span>
                             </div>
                           ) : (
                             <div className="flex items-center gap-1">
                               <div className="w-1.5 h-1.5 rounded-full bg-muted-foreground/30" />
-                              <span className="text-[9px] text-muted-foreground">Disabled</span>
+                              <span className="text-sm text-muted-foreground">Disabled</span>
                             </div>
                           )}
                         </div>
                         <div className="flex items-center gap-3">
                           {item.source_type === 'json_url' && item.url && (
-                            <p className="text-[10px] font-mono text-muted-foreground truncate max-w-[400px]" title={item.url}>{item.url}</p>
+                            <p className="text-sm font-mono text-muted-foreground truncate max-w-100" title={item.url}>{item.url}</p>
                           )}
-                          <span className="text-[10px] text-muted-foreground">
+                          <span className="text-sm text-muted-foreground">
                             {item.ip_ranges.length} range{item.ip_ranges.length !== 1 ? 's' : ''}
                           </span>
                           {item.last_fetched && (
-                            <span className="text-[10px] text-muted-foreground">
+                            <span className="text-sm text-muted-foreground">
                               Synced: {new Date(item.last_fetched).toLocaleDateString()}
                             </span>
                           )}
                         </div>
                         {item.description && (
-                          <p className="text-[10px] text-muted-foreground/70 mt-0.5">{item.description}</p>
+                          <p className="text-sm text-muted-foreground/70 mt-0.5">{item.description}</p>
                         )}
                       </div>
                       <div className="flex items-center gap-1">
@@ -678,7 +678,7 @@ export default function BotDetector() {
               <div className="p-8 text-center">
                 <Network className="w-8 h-8 text-muted-foreground/30 mx-auto mb-2" />
                 <p className="text-xs text-muted-foreground">No IP range providers configured</p>
-                <p className="text-[10px] text-muted-foreground/70 mt-1">Add providers like Googlebot, Bingbot, or Yandex to verify bot IPs</p>
+                <p className="text-sm text-muted-foreground/70 mt-1">Add providers like Googlebot, Bingbot, or Yandex to verify bot IPs</p>
               </div>
             )}
           </CardContent>
@@ -700,7 +700,7 @@ export default function BotDetector() {
                         }`}
                     >
                       <div className={`w-1.5 h-1.5 rounded-full ${typeFilter === 'good_bot' ? 'bg-white' : 'bg-muted-foreground/50'}`} />
-                      <span className={`text-[10px] font-medium ${typeFilter === 'good_bot' ? 'text-white' : 'text-muted-foreground'}`}>
+                      <span className={`text-sm font-medium ${typeFilter === 'good_bot' ? 'text-white' : 'text-muted-foreground'}`}>
                         {counts.good} <span className={typeFilter === 'good_bot' ? 'text-white/80' : 'text-muted-foreground'}>Good</span>
                       </span>
                     </button>
@@ -713,7 +713,7 @@ export default function BotDetector() {
                         }`}
                     >
                       <div className={`w-1.5 h-1.5 rounded-full ${typeFilter === 'bad_bot' ? 'bg-white' : 'bg-muted-foreground/50'}`} />
-                      <span className={`text-[10px] font-medium ${typeFilter === 'bad_bot' ? 'text-white' : 'text-muted-foreground'}`}>
+                      <span className={`text-sm font-medium ${typeFilter === 'bad_bot' ? 'text-white' : 'text-muted-foreground'}`}>
                         {counts.bad} <span className={typeFilter === 'bad_bot' ? 'text-white/80' : 'text-muted-foreground'}>Bad</span>
                       </span>
                     </button>
@@ -726,7 +726,7 @@ export default function BotDetector() {
                         }`}
                     >
                       <div className={`w-1.5 h-1.5 rounded-full ${typeFilter === 'bad_referer' ? 'bg-white' : 'bg-muted-foreground/50'}`} />
-                      <span className={`text-[10px] font-medium ${typeFilter === 'bad_referer' ? 'text-white' : 'text-muted-foreground'}`}>
+                      <span className={`text-sm font-medium ${typeFilter === 'bad_referer' ? 'text-white' : 'text-muted-foreground'}`}>
                         {counts.ref} <span className={typeFilter === 'bad_referer' ? 'text-white/80' : 'text-muted-foreground'}>Ref</span>
                       </span>
                     </button>
@@ -739,7 +739,7 @@ export default function BotDetector() {
                         }`}
                     >
                       <div className={`w-1.5 h-1.5 rounded-full ${typeFilter === 'suspicious_ua' ? 'bg-white' : 'bg-muted-foreground/50'}`} />
-                      <span className={`text-[10px] font-medium ${typeFilter === 'suspicious_ua' ? 'text-white' : 'text-muted-foreground'}`}>
+                      <span className={`text-sm font-medium ${typeFilter === 'suspicious_ua' ? 'text-white' : 'text-muted-foreground'}`}>
                         {counts.susp} <span className={typeFilter === 'suspicious_ua' ? 'text-white/80' : 'text-muted-foreground'}>Susp</span>
                       </span>
                     </button>
@@ -794,7 +794,7 @@ export default function BotDetector() {
               <Table>
                 <TableHeader className="bg-muted/50">
                   <TableRow className="hover:bg-transparent border-border/50">
-                    <TableHead className="text-xs font-bold text-muted-foreground py-4 px-4 w-[40px]">
+                    <TableHead className="text-xs font-semibold text-muted-foreground py-4 px-4 w-10">
                       <input
                         type="checkbox"
                         className="rounded border-border"
@@ -802,12 +802,12 @@ export default function BotDetector() {
                         onChange={toggleSelectAllPatterns}
                       />
                     </TableHead>
-                    <TableHead className="w-[350px] text-xs font-bold text-muted-foreground py-4 px-6">Pattern UA</TableHead>
-                    <TableHead className="text-xs font-bold text-muted-foreground py-4 px-6">Type</TableHead>
-                    <TableHead className="text-xs font-bold text-muted-foreground py-4 px-6">Score</TableHead>
-                    <TableHead className="text-xs font-bold text-muted-foreground py-4 px-6">Verify IP</TableHead>
-                    <TableHead className="text-xs font-bold text-muted-foreground py-4 px-6">Status</TableHead>
-                    <TableHead className="text-right text-xs font-bold text-muted-foreground py-4 px-6">Actions</TableHead>
+                    <TableHead className="w-87.5 text-xs font-semibold text-muted-foreground py-4 px-6">Pattern UA</TableHead>
+                    <TableHead className="text-xs font-semibold text-muted-foreground py-4 px-6">Type</TableHead>
+                    <TableHead className="text-xs font-semibold text-muted-foreground py-4 px-6">Score</TableHead>
+                    <TableHead className="text-xs font-semibold text-muted-foreground py-4 px-6">Verify IP</TableHead>
+                    <TableHead className="text-xs font-semibold text-muted-foreground py-4 px-6">Status</TableHead>
+                    <TableHead className="text-right text-xs font-semibold text-muted-foreground py-4 px-6">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -826,15 +826,15 @@ export default function BotDetector() {
                           <div className="flex flex-col gap-1">
                             <div className="flex items-center gap-2">
                               <Shield className={`w-3.5 h-3.5 ${item.pattern_type === 'bad_bot' || item.pattern_type === 'bad_referer' ? 'icon-danger' : item.pattern_type === 'good_bot' ? 'icon-success' : 'icon-warning'}`} />
-                              <span className="font-mono text-xs font-medium text-foreground truncate max-w-[300px]" title={item.pattern}>{item.pattern}</span>
+                              <span className="font-mono text-xs font-medium text-foreground truncate max-w-75" title={item.pattern}>{item.pattern}</span>
                             </div>
                             {item.description && (
-                              <span className="text-[10px] text-muted-foreground ml-5 truncate max-w-[300px]">{item.description}</span>
+                              <span className="text-sm text-muted-foreground ml-5 truncate max-w-75">{item.description}</span>
                             )}
                           </div>
                         </TableCell>
                         <TableCell className="py-4 px-6">
-                          <span className={`font-bold text-[11px] ${item.pattern_type === 'bad_bot' || item.pattern_type === 'bad_referer' ? 'text-muted-foreground' :
+                          <span className={`font-medium text-xs ${item.pattern_type === 'bad_bot' || item.pattern_type === 'bad_referer' ? 'text-muted-foreground' :
                             item.pattern_type === 'good_bot' ? 'text-muted-foreground' :
                               'text-muted-foreground'
                             }`}>
@@ -842,27 +842,27 @@ export default function BotDetector() {
                           </span>
                         </TableCell>
                         <TableCell className="py-4 px-6">
-                          <span className={`text-[11px] font-bold ${item.score >= 10 ? 'text-muted-foreground' : item.score >= 5 ? 'text-muted-foreground' : 'text-muted-foreground'}`}>
+                          <span className={`text-xs font-medium ${item.score >= 10 ? 'text-muted-foreground' : item.score >= 5 ? 'text-muted-foreground' : 'text-muted-foreground'}`}>
                             {item.score > 0 ? `+${item.score}` : item.score}
                           </span>
                         </TableCell>
                         <TableCell className="py-4 px-6">
                           {item.verify_ip ? (
-                            <Badge className="action-log hover:action-log text-[9px] h-4 py-0">DNS VERIFY</Badge>
+                            <Badge className="action-log hover:action-log h-4 py-0">DNS Verify</Badge>
                           ) : (
-                            <span className="text-[10px] text-muted-foreground/50">None</span>
+                            <span className="text-sm text-muted-foreground/50">None</span>
                           )}
                         </TableCell>
                         <TableCell className="py-4 px-6">
                           {item.enabled ? (
                             <div className="flex items-center gap-1.5">
                               <div className="w-1.5 h-1.5 rounded-full status-active" />
-                              <span className="text-[10px] font-medium text-muted-foreground">Active</span>
+                              <span className="text-sm font-medium text-muted-foreground">Active</span>
                             </div>
                           ) : (
                             <div className="flex items-center gap-1.5">
                               <div className="w-1.5 h-1.5 rounded-full bg-muted-foreground/30" />
-                              <span className="text-[10px] font-medium text-muted-foreground">Disabled</span>
+                              <span className="text-sm font-medium text-muted-foreground">Disabled</span>
                             </div>
                           )}
                         </TableCell>
@@ -892,12 +892,12 @@ export default function BotDetector() {
             {/* Pagination */}
             <div className="flex items-center justify-between p-6 border-t border-border/50 bg-muted/20">
               <div className="flex items-center gap-3">
-                <p className="text-[11px] text-muted-foreground font-medium">
-                  Showing <span className="text-foreground">{Math.min(filteredPatterns.length, (currentPage - 1) * itemsPerPage + 1)}</span> to <span className="text-foreground">{Math.min(filteredPatterns.length, currentPage * itemsPerPage)}</span> of <span className="text-foreground font-bold">{filteredPatterns.length}</span> patterns
+                <p className="text-xs text-muted-foreground font-medium">
+                  Showing <span className="text-foreground">{Math.min(filteredPatterns.length, (currentPage - 1) * itemsPerPage + 1)}</span> to <span className="text-foreground">{Math.min(filteredPatterns.length, currentPage * itemsPerPage)}</span> of <span className="text-foreground font-medium">{filteredPatterns.length}</span> patterns
                 </p>
                 {selectedPatternIds.size > 0 && selectedPatternIds.size < filteredPatterns.length && (
                   <button
-                    className="text-[11px] text-primary hover:underline"
+                    className="text-xs text-primary hover:underline"
                     onClick={() => setSelectedPatternIds(new Set(filteredPatterns.map(p => p.id)))}
                   >
                     Select all {filteredPatterns.length} matching
@@ -906,7 +906,7 @@ export default function BotDetector() {
               </div>
               <div className="flex items-center gap-3">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[11px] text-muted-foreground">Rows</span>
+                  <span className="text-xs text-muted-foreground">Rows</span>
                   <select
                     className="h-7 text-xs bg-background border border-border rounded-md px-1.5 text-foreground"
                     value={itemsPerPage}
@@ -923,7 +923,7 @@ export default function BotDetector() {
                     <Button
                       variant="outline"
                       size="sm"
-                      className="h-8 text-[11px] px-3 border-border"
+                      className="h-8 text-xs px-3 border-border"
                       disabled={currentPage === 1}
                       onClick={() => setCurrentPage(prev => prev - 1)}
                     >
@@ -931,14 +931,14 @@ export default function BotDetector() {
                       Previous
                     </Button>
                     <div className="flex items-center gap-1 px-3 h-8 bg-background border border-border rounded-md">
-                      <span className="text-xs font-bold text-foreground">{currentPage}</span>
+                      <span className="text-xs font-medium text-foreground">{currentPage}</span>
                       <span className="text-xs text-muted-foreground/50">/</span>
                       <span className="text-xs font-medium text-muted-foreground">{totalPages}</span>
                     </div>
                     <Button
                       variant="outline"
                       size="sm"
-                      className="h-8 text-[11px] px-3 border-border"
+                      className="h-8 text-xs px-3 border-border"
                       disabled={currentPage === totalPages}
                       onClick={() => setCurrentPage(prev => prev + 1)}
                     >
@@ -956,7 +956,7 @@ export default function BotDetector() {
         <Card className="lg:col-span-1 shadow-none border-border overflow-hidden">
           <CardHeader className="py-5 border-b border-border/50 bg-muted/30">
             <CardTitle className="text-sm font-bold">Top Blocked Bots</CardTitle>
-            <p className="text-[10px] text-muted-foreground mt-1">Most blocked user agents (last 100 blocks)</p>
+            <p className="text-sm text-muted-foreground mt-1">Most blocked user agents (last 100 blocks)</p>
           </CardHeader>
           <CardContent className="p-0">
             <div className="divide-y divide-border/30">
@@ -968,10 +968,10 @@ export default function BotDetector() {
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-1">
-                            <Badge className="bg-muted text-foreground text-[9px] px-1.5 py-0 font-bold">#{globalIndex + 1}</Badge>
-                            <span className="text-xs font-bold text-foreground">{bot.count} visitor</span>
+                            <Badge className="bg-muted text-foreground px-1.5 py-0 ">#{globalIndex + 1}</Badge>
+                            <span className="text-xs font-medium text-foreground">{bot.count} visitor</span>
                           </div>
-                          <p className="text-[10px] font-mono text-muted-foreground truncate" title={bot.ua}>
+                          <p className="text-sm font-mono text-muted-foreground truncate" title={bot.ua}>
                             {bot.ua}
                           </p>
                         </div>
@@ -989,8 +989,8 @@ export default function BotDetector() {
             {/* Pagination for Top Blocked Bots */}
             {totalBlockedBotsPages > 1 && (
               <div className="flex items-center justify-between p-4 border-t border-border/50 bg-muted/20">
-                <p className="text-[11px] text-muted-foreground font-medium">
-                  Page <span className="text-foreground font-bold">{blockedBotsPage}</span> of <span className="text-foreground">{totalBlockedBotsPages}</span>
+                <p className="text-xs text-muted-foreground font-medium">
+                  Page <span className="text-foreground font-medium">{blockedBotsPage}</span> of <span className="text-foreground">{totalBlockedBotsPages}</span>
                 </p>
                 <div className="flex items-center gap-2">
                   <Button
@@ -1031,7 +1031,7 @@ export default function BotDetector() {
           <div className="px-8 py-8 space-y-6 bg-card">
             <div className="grid grid-cols-2 gap-8">
               <div className="space-y-2.5">
-                <Label htmlFor="type" className="text-xs font-bold text-foreground uppercase tracking-wider">Classification</Label>
+                <Label htmlFor="type" className="font-bold text-foreground">Classification</Label>
                 <select
                   value={patternFormData.pattern_type}
                   onChange={(e) => {
@@ -1053,7 +1053,7 @@ export default function BotDetector() {
                 </select>
               </div>
               <div className="space-y-2.5">
-                <Label htmlFor="score" className="text-xs font-bold text-foreground uppercase tracking-wider">Assigned Score</Label>
+                <Label htmlFor="score" className="font-bold text-foreground">Assigned Score</Label>
                 <div className="relative">
                   <Input
                     id="score"
@@ -1062,9 +1062,9 @@ export default function BotDetector() {
                     onChange={(e) => setPatternFormData({ ...patternFormData, score: parseInt(e.target.value) || 0 })}
                     className="h-10 bg-background border-input pl-4"
                   />
-                  <div className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-bold text-muted-foreground">PTS</div>
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground">Pts</div>
                 </div>
-                <p className="text-[10px] text-muted-foreground italic">
+                <p className="text-sm text-muted-foreground italic">
                   {patternFormData.pattern_type === 'good_bot'
                     ? 'Use negative score (e.g., -100) to whitelist and bypass all checks.'
                     : 'Range: 0-50 points. Higher scores trigger stricter actions.'}
@@ -1073,7 +1073,7 @@ export default function BotDetector() {
             </div>
 
             <div className="space-y-2.5">
-              <Label htmlFor="pattern" className="text-xs font-bold text-foreground uppercase tracking-wider">
+              <Label htmlFor="pattern" className="font-bold text-foreground">
                 {editingPattern ? 'Pattern Substring' : 'Patterns (one per line)'}
               </Label>
               {editingPattern ? (
@@ -1094,7 +1094,7 @@ export default function BotDetector() {
                   className="font-mono text-sm bg-background border-input resize-y"
                 />
               )}
-              <p className="text-[10px] text-muted-foreground italic">
+              <p className="text-sm text-muted-foreground italic">
                 {editingPattern
                   ? 'Matching is case-insensitive. Provide the unique part of the UA string or Referer domain.'
                   : 'Enter one pattern substring per line. Matching is case-insensitive.'}
@@ -1102,7 +1102,7 @@ export default function BotDetector() {
             </div>
 
             <div className="space-y-2.5">
-              <Label htmlFor="desc" className="text-xs font-bold text-foreground uppercase tracking-wider">Internal Description</Label>
+              <Label htmlFor="desc" className="font-bold text-foreground">Internal Description</Label>
               <Input
                 id="desc"
                 value={patternFormData.description}
@@ -1114,8 +1114,8 @@ export default function BotDetector() {
 
             <div className="flex items-center justify-between p-4 bg-muted/30 rounded-lg border border-border">
               <div className="space-y-1">
-                <Label className="text-sm font-bold text-foreground">Verify Identity via DNS</Label>
-                <p className="text-[11px] text-muted-foreground/70">Confirm bot origin (recommended for search engines).</p>
+                <Label className="font-bold text-foreground">Verify Identity via DNS</Label>
+                <p className="text-xs text-muted-foreground/70">Confirm bot origin (recommended for search engines).</p>
               </div>
               <Switch
                 checked={patternFormData.verify_ip}
@@ -1161,7 +1161,7 @@ export default function BotDetector() {
                   <h3 className="text-xs font-bold text-foreground mb-4 pb-2 border-b border-border">Basic Headers</h3>
                   <div className="grid grid-cols-2 gap-x-12 gap-y-6">
                     <div className="space-y-2.5">
-                      <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Missing User-Agent</Label>
+                      <Label className="font-bold text-muted-foreground">Missing User-Agent</Label>
                       <Input
                         type="number"
                         value={configFormData.rules.missing_user_agent}
@@ -1170,7 +1170,7 @@ export default function BotDetector() {
                       />
                     </div>
                     <div className="space-y-2.5">
-                      <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Short User-Agent</Label>
+                      <Label className="font-bold text-muted-foreground">Short User-Agent</Label>
                       <Input
                         type="number"
                         value={configFormData.rules.short_user_agent}
@@ -1179,7 +1179,7 @@ export default function BotDetector() {
                       />
                     </div>
                     <div className="space-y-2.5">
-                      <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Missing Accept</Label>
+                      <Label className="font-bold text-muted-foreground">Missing Accept</Label>
                       <Input
                         type="number"
                         value={configFormData.rules.missing_accept}
@@ -1188,7 +1188,7 @@ export default function BotDetector() {
                       />
                     </div>
                     <div className="space-y-2.5">
-                      <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Generic Accept (*/*)</Label>
+                      <Label className="font-bold text-muted-foreground">Generic Accept (*/*)</Label>
                       <Input
                         type="number"
                         value={configFormData.rules.generic_accept}
@@ -1204,7 +1204,7 @@ export default function BotDetector() {
                   <h3 className="text-xs font-bold text-foreground mb-4 pb-2 border-b border-border">Completeness Checks</h3>
                   <div className="grid grid-cols-2 gap-x-12 gap-y-6">
                     <div className="space-y-2.5">
-                      <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Missing Accept-Language</Label>
+                      <Label className="font-bold text-muted-foreground">Missing Accept-Language</Label>
                       <Input
                         type="number"
                         value={configFormData.rules.missing_accept_language}
@@ -1213,7 +1213,7 @@ export default function BotDetector() {
                       />
                     </div>
                     <div className="space-y-2.5">
-                      <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Missing Accept-Encoding</Label>
+                      <Label className="font-bold text-muted-foreground">Missing Accept-Encoding</Label>
                       <Input
                         type="number"
                         value={configFormData.rules.missing_accept_encoding}
@@ -1222,7 +1222,7 @@ export default function BotDetector() {
                       />
                     </div>
                     <div className="space-y-2.5">
-                      <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Missing Sec-Fetch</Label>
+                      <Label className="font-bold text-muted-foreground">Missing Sec-Fetch</Label>
                       <Input
                         type="number"
                         value={configFormData.rules.missing_sec_fetch}
@@ -1231,7 +1231,7 @@ export default function BotDetector() {
                       />
                     </div>
                     <div className="space-y-2.5">
-                      <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Incomplete Sec-Fetch</Label>
+                      <Label className="font-bold text-muted-foreground">Incomplete Sec-Fetch</Label>
                       <Input
                         type="number"
                         value={configFormData.rules.incomplete_sec_fetch}
@@ -1240,7 +1240,7 @@ export default function BotDetector() {
                       />
                     </div>
                     <div className="space-y-2.5">
-                      <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">No Browser Indicators</Label>
+                      <Label className="font-bold text-muted-foreground">No Browser Indicators</Label>
                       <Input
                         type="number"
                         value={configFormData.rules.no_browser_indicators}
@@ -1256,7 +1256,7 @@ export default function BotDetector() {
                   <h3 className="text-xs font-bold text-foreground mb-4 pb-2 border-b border-border">Browser Consistency</h3>
                   <div className="grid grid-cols-2 gap-x-12 gap-y-6">
                     <div className="space-y-2.5">
-                      <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Chromium Missing Sec-CH-UA</Label>
+                      <Label className="font-bold text-muted-foreground">Chromium Missing Sec-CH-UA</Label>
                       <Input
                         type="number"
                         value={configFormData.rules.chromium_missing_sec_ch_ua}
@@ -1265,7 +1265,7 @@ export default function BotDetector() {
                       />
                     </div>
                     <div className="space-y-2.5">
-                      <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Chromium Missing Sec-Fetch</Label>
+                      <Label className="font-bold text-muted-foreground">Chromium Missing Sec-Fetch</Label>
                       <Input
                         type="number"
                         value={configFormData.rules.chromium_missing_sec_fetch}
@@ -1274,7 +1274,7 @@ export default function BotDetector() {
                       />
                     </div>
                     <div className="space-y-2.5">
-                      <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Firefox Has Sec-CH-UA</Label>
+                      <Label className="font-bold text-muted-foreground">Firefox Has Sec-CH-UA</Label>
                       <Input
                         type="number"
                         value={configFormData.rules.firefox_has_sec_ch_ua}
@@ -1283,7 +1283,7 @@ export default function BotDetector() {
                       />
                     </div>
                     <div className="space-y-2.5">
-                      <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Wildcard Accept + Browser UA</Label>
+                      <Label className="font-bold text-muted-foreground">Wildcard Accept + Browser UA</Label>
                       <Input
                         type="number"
                         value={configFormData.rules.wildcard_accept_browser_ua}
@@ -1292,7 +1292,7 @@ export default function BotDetector() {
                       />
                     </div>
                     <div className="space-y-2.5">
-                      <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">No Gzip or Brotli</Label>
+                      <Label className="font-bold text-muted-foreground">No Gzip or Brotli</Label>
                       <Input
                         type="number"
                         value={configFormData.rules.no_gzip_or_br}
@@ -1301,7 +1301,7 @@ export default function BotDetector() {
                       />
                     </div>
                     <div className="space-y-2.5">
-                      <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Headless Browser</Label>
+                      <Label className="font-bold text-muted-foreground">Headless Browser</Label>
                       <Input
                         type="number"
                         value={configFormData.rules.headless_browser || 0}
@@ -1317,7 +1317,7 @@ export default function BotDetector() {
                   <h3 className="text-xs font-bold text-foreground mb-4 pb-2 border-b border-border">Behavioral Analysis</h3>
                   <div className="grid grid-cols-2 gap-x-12 gap-y-6">
                     <div className="space-y-2.5">
-                      <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Geo-Lang Mismatch</Label>
+                      <Label className="font-bold text-muted-foreground">Geo-Lang Mismatch</Label>
                       <Input
                         type="number"
                         value={configFormData.rules.geo_lang_mismatch}
@@ -1326,7 +1326,7 @@ export default function BotDetector() {
                       />
                     </div>
                     <div className="space-y-2.5">
-                      <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Repeat No Cookie</Label>
+                      <Label className="font-bold text-muted-foreground">Repeat No Cookie</Label>
                       <Input
                         type="number"
                         value={configFormData.rules.repeat_no_cookie}
@@ -1335,7 +1335,7 @@ export default function BotDetector() {
                       />
                     </div>
                     <div className="space-y-2.5">
-                      <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Burst Rate</Label>
+                      <Label className="font-bold text-muted-foreground">Burst Rate</Label>
                       <Input
                         type="number"
                         value={configFormData.rules.burst_rate}
@@ -1344,7 +1344,7 @@ export default function BotDetector() {
                       />
                     </div>
                     <div className="space-y-2.5">
-                      <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Regular Interval</Label>
+                      <Label className="font-bold text-muted-foreground">Regular Interval</Label>
                       <Input
                         type="number"
                         value={configFormData.rules.regular_interval}
@@ -1353,7 +1353,7 @@ export default function BotDetector() {
                       />
                     </div>
                     <div className="space-y-2.5">
-                      <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Unknown Browser/Bot</Label>
+                      <Label className="font-bold text-muted-foreground">Unknown Browser/Bot</Label>
                       <Input
                         type="number"
                         value={configFormData.rules.unknown_browser_bot}
@@ -1388,7 +1388,7 @@ export default function BotDetector() {
           <div className="px-8 py-8 space-y-6 bg-card max-h-[60vh] overflow-y-auto">
             <div className="grid grid-cols-2 gap-8">
               <div className="space-y-2.5">
-                <Label className="text-xs font-bold text-foreground uppercase tracking-wider">Provider Name</Label>
+                <Label className="font-bold text-foreground">Provider Name</Label>
                 <Input
                   value={ipRangeFormData.name}
                   onChange={(e) => setIPRangeFormData({ ...ipRangeFormData, name: e.target.value })}
@@ -1397,7 +1397,7 @@ export default function BotDetector() {
                 />
               </div>
               <div className="space-y-2.5">
-                <Label className="text-xs font-bold text-foreground uppercase tracking-wider">Source Type</Label>
+                <Label className="font-bold text-foreground">Source Type</Label>
                 <select
                   value={ipRangeFormData.source_type}
                   onChange={(e) => setIPRangeFormData({ ...ipRangeFormData, source_type: e.target.value as 'json_url' | 'manual' })}
@@ -1411,14 +1411,14 @@ export default function BotDetector() {
 
             {ipRangeFormData.source_type === 'json_url' && (
               <div className="space-y-2.5">
-                <Label className="text-xs font-bold text-foreground uppercase tracking-wider">JSON URL</Label>
+                <Label className="font-bold text-foreground">JSON URL</Label>
                 <Input
                   value={ipRangeFormData.url}
                   onChange={(e) => setIPRangeFormData({ ...ipRangeFormData, url: e.target.value })}
                   placeholder="https://www.bing.com/toolbox/bingbot.json"
                   className="h-10 font-mono text-sm bg-background border-input"
                 />
-                <p className="text-[10px] text-muted-foreground italic">
+                <p className="text-sm text-muted-foreground italic">
                   Supports Google/Bing JSON format (prefixes[].ipv4Prefix) and plain text (one CIDR per line).
                 </p>
               </div>
@@ -1426,7 +1426,7 @@ export default function BotDetector() {
 
             {ipRangeFormData.source_type === 'manual' && (
               <div className="space-y-2.5">
-                <Label className="text-xs font-bold text-foreground uppercase tracking-wider">IP Ranges (one per line)</Label>
+                <Label className="font-bold text-foreground">IP Ranges (one per line)</Label>
                 <textarea
                   value={manualIPInput}
                   onChange={(e) => setManualIPInput(e.target.value)}
@@ -1434,14 +1434,14 @@ export default function BotDetector() {
                   rows={8}
                   className="flex w-full rounded border border-input bg-background px-3 py-2 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-ring transition-all resize-y"
                 />
-                <p className="text-[10px] text-muted-foreground italic">
+                <p className="text-sm text-muted-foreground italic">
                   Enter CIDR ranges (e.g. 5.45.192.0/18) or single IPs (e.g. 192.168.1.1), one per line.
                 </p>
               </div>
             )}
 
             <div className="space-y-2.5">
-              <Label className="text-xs font-bold text-foreground uppercase tracking-wider">Description</Label>
+              <Label className="font-bold text-foreground">Description</Label>
               <Input
                 value={ipRangeFormData.description}
                 onChange={(e) => setIPRangeFormData({ ...ipRangeFormData, description: e.target.value })}
@@ -1452,8 +1452,8 @@ export default function BotDetector() {
 
             <div className="flex items-center justify-between p-4 bg-muted/30 rounded-lg border border-border">
               <div className="space-y-1">
-                <Label className="text-sm font-bold text-foreground">Enabled</Label>
-                <p className="text-[11px] text-muted-foreground/70">Use these ranges for bot IP verification.</p>
+                <Label className="font-bold text-foreground">Enabled</Label>
+                <p className="text-xs text-muted-foreground/70">Use these ranges for bot IP verification.</p>
               </div>
               <Switch
                 checked={ipRangeFormData.enabled}
@@ -1501,12 +1501,12 @@ export default function BotDetector() {
                 onChange={(e) => setBulkEditForm({ ...bulkEditForm, apply_type: e.target.checked })}
               />
               <div className="flex-1 space-y-2">
-                <Label className="text-xs font-bold text-foreground">Type</Label>
+                <Label className="font-bold text-foreground">Type</Label>
                 <select
                   value={bulkEditForm.pattern_type}
                   onChange={(e) => setBulkEditForm({ ...bulkEditForm, pattern_type: e.target.value as any })}
                   disabled={!bulkEditForm.apply_type}
-                  className="flex h-9 w-full rounded border border-input bg-background px-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-ring transition-all disabled:opacity-50"
+                  className="flex h-9 w-full rounded border border-input bg-background px-3 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-ring transition-all disabled:opacity-60"
                 >
                   <option value="good_bot">Good Bot (Whitelisted)</option>
                   <option value="bad_bot">Bad Bot (Block/Challenge)</option>
@@ -1525,13 +1525,13 @@ export default function BotDetector() {
                 onChange={(e) => setBulkEditForm({ ...bulkEditForm, apply_score: e.target.checked })}
               />
               <div className="flex-1 space-y-2">
-                <Label className="text-xs font-bold text-foreground">Score</Label>
+                <Label className="font-bold text-foreground">Score</Label>
                 <Input
                   type="number"
                   value={bulkEditForm.score}
                   onChange={(e) => setBulkEditForm({ ...bulkEditForm, score: parseInt(e.target.value) || 0 })}
                   disabled={!bulkEditForm.apply_score}
-                  className="h-9 text-xs disabled:opacity-50"
+                  className="h-9 text-xs disabled:opacity-60"
                 />
               </div>
             </div>
@@ -1545,7 +1545,7 @@ export default function BotDetector() {
                 onChange={(e) => setBulkEditForm({ ...bulkEditForm, apply_verify_ip: e.target.checked })}
               />
               <div className="flex-1 flex items-center justify-between">
-                <Label className="text-xs font-bold text-foreground">Verify IP (DNS)</Label>
+                <Label className="font-bold text-foreground">Verify IP (DNS)</Label>
                 <Switch
                   checked={bulkEditForm.verify_ip}
                   onCheckedChange={(v) => setBulkEditForm({ ...bulkEditForm, verify_ip: v })}
@@ -1564,7 +1564,7 @@ export default function BotDetector() {
                 onChange={(e) => setBulkEditForm({ ...bulkEditForm, apply_enabled: e.target.checked })}
               />
               <div className="flex-1 flex items-center justify-between">
-                <Label className="text-xs font-bold text-foreground">Status (Enabled)</Label>
+                <Label className="font-bold text-foreground">Status (Enabled)</Label>
                 <Switch
                   checked={bulkEditForm.enabled}
                   onCheckedChange={(v) => setBulkEditForm({ ...bulkEditForm, enabled: v })}

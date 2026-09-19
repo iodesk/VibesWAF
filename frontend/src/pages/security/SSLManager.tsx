@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Card } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
@@ -150,7 +150,7 @@ const SSLManager = () => {
     return (
       <div className="p-6">
         <Card className="p-6">
-          <div className="text-center text-red-600">
+          <div className="text-center text-danger">
             <p className="font-medium">Failed to load certificates</p>
             <p className="text-sm mt-1">{error}</p>
             <Button onClick={refetch} className="mt-4" variant="outline">
@@ -176,13 +176,13 @@ const SSLManager = () => {
           <div className="flex gap-2">
             <Button onClick={() => setAddOpen(true)} className="flex-1 md:flex-none">
               <Plus className="w-4 h-4 mr-2" />
-              Add Domain
+              Add
             </Button>
-            <Button onClick={handleSyncFilesystem} variant="outline" disabled={actionsLoading} className="flex-1 md:flex-none">
+            <Button onClick={handleSyncFilesystem} variant="outline" disabled={actionsLoading} className="flex-1 md:flex-none whitespace-nowrap">
               <Download className="w-4 h-4 mr-2" />
               {actionsLoading ? 'Syncing...' : 'Sync'}
             </Button>
-            <Button onClick={refetch} variant="outline" className="flex-1 md:flex-none">
+            <Button onClick={refetch} variant="outline" className="flex-1 md:flex-none whitespace-nowrap">
               <RefreshCw className="w-4 h-4 mr-2" />
               Refresh
             </Button>
@@ -191,46 +191,58 @@ const SSLManager = () => {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-muted-foreground">Valid Certificates</p>
-              <p className="text-2xl font-bold mt-1">{validCount}</p>
+        <Card className="shadow-none border-border overflow-hidden">
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-muted-foreground">Valid Certificates</p>
+                <div className="text-xl font-bold mt-1 text-foreground">{validCount}</div>
+              </div>
+              <div className="p-2 rounded-md icon-container-success">
+                <CheckCircle className="w-5 h-5" />
+              </div>
             </div>
-            <CheckCircle className="w-8 h-8 text-green-600" />
-          </div>
+          </CardContent>
         </Card>
 
-        <Card className="p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-muted-foreground">Expiring Soon</p>
-              <p className="text-2xl font-bold mt-1">{expiringSoonCount}</p>
+        <Card className="shadow-none border-border overflow-hidden">
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-muted-foreground">Expiring Soon</p>
+                <div className="text-xl font-bold mt-1 text-foreground">{expiringSoonCount}</div>
+              </div>
+              <div className="p-2 rounded-md icon-container-warning">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
             </div>
-            <AlertTriangle className="w-8 h-8 text-yellow-500" />
-          </div>
+          </CardContent>
         </Card>
 
-        <Card className="p-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-muted-foreground">Expired</p>
-              <p className="text-2xl font-bold mt-1">{expiredCount}</p>
+        <Card className="shadow-none border-border overflow-hidden">
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-muted-foreground">Expired</p>
+                <div className="text-xl font-bold mt-1 text-foreground">{expiredCount}</div>
+              </div>
+              <div className="p-2 rounded-md icon-container-danger">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
             </div>
-            <AlertTriangle className="w-8 h-8 text-red-500" />
-          </div>
+          </CardContent>
         </Card>
       </div>
 
       {expiringSoonCount > 0 && (
-        <Card className="p-4 border-yellow-500 bg-yellow-50 dark:bg-yellow-950/20">
+        <Card className="p-4 border-warning/30 bg-warning/10">
           <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-yellow-600 mt-0.5 flex-shrink-0" />
+            <AlertTriangle className="w-5 h-5 text-warning mt-0.5 flex-shrink-0" />
             <div>
-              <p className="font-medium text-yellow-900 dark:text-yellow-100">
+              <p className="font-medium text-warning">
                 {expiringSoonCount} certificate{expiringSoonCount > 1 ? 's' : ''} expiring soon
               </p>
-              <p className="text-sm text-yellow-800 dark:text-yellow-200 mt-1">
+              <p className="text-sm text-warning mt-1">
                 Certificates expiring within 30 days. Enable auto-renew or renew manually.
               </p>
             </div>
@@ -260,7 +272,7 @@ const SSLManager = () => {
       </Card>
 
       <Dialog open={addOpen} onOpenChange={(open) => { if (!open) handleCloseWizard(); }}>
-        <DialogContent className="max-w-md p-0 overflow-hidden border-none shadow-2xl">
+        <DialogContent className="max-w-md p-0 overflow-hidden border-none">
           <DialogHeader className="px-6 py-5 bg-muted border-b border-border">
             <DialogTitle className="text-lg font-bold">
               {wizardStep === 0 && 'Add SSL Domain'}
@@ -273,7 +285,7 @@ const SSLManager = () => {
           {wizardStep === 0 && (
             <div className="px-6 py-6 space-y-4">
               <div className="space-y-1.5">
-                <label className="text-sm font-medium">Domain</label>
+                <label className="text-xs font-medium">Domain</label>
                 <Input
                   placeholder="example.com"
                   value={newDomain}
@@ -285,7 +297,7 @@ const SSLManager = () => {
               </div>
               <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
                 <div className="space-y-0.5">
-                  <label className="text-sm font-medium">Use Wildcard DNS</label>
+                  <label className="text-xs font-medium">Use Wildcard DNS</label>
                   <p className="text-xs text-muted-foreground">
                     Issue *.domain cert via DNS challenge
                   </p>
@@ -314,7 +326,7 @@ const SSLManager = () => {
                         <p className="text-xs text-muted-foreground">
                           Manual TXT record once, auto-renew forever. Zero API dependency.
                         </p>
-                        <p className="text-xs text-yellow-600">
+                        <p className="text-xs text-warning">
                           Waiting for Let's Encrypt production support.
                         </p>
                       </div>
@@ -383,8 +395,8 @@ const SSLManager = () => {
                 </div>
               </div>
 
-              <div className="p-3 bg-blue-50 dark:bg-blue-950/20 rounded-lg">
-                <p className="text-xs text-blue-800 dark:text-blue-200">
+              <div className="p-3 bg-primary dark:bg-primary/20 rounded-lg">
+                <p className="text-xs text-primary dark:text-primary">
                   <strong>DNS Provider:</strong> Add the TXT record above. Wait 1-5 minutes for propagation, then click Verify.
                 </p>
               </div>
@@ -393,11 +405,11 @@ const SSLManager = () => {
 
           {wizardStep === 2 && (
             <div className="px-6 py-6 space-y-4">
-              <div className="flex items-center gap-3 p-4 bg-green-50 dark:bg-green-950/20 rounded-lg">
-                <CheckCircle className="w-6 h-6 text-green-600 flex-shrink-0" />
+              <div className="flex items-center gap-3 p-4 bg-success dark:bg-success/20 rounded-lg">
+                <CheckCircle className="w-6 h-6 text-success flex-shrink-0" />
                 <div>
-                  <p className="font-medium text-green-900 dark:text-green-100">DNS record verified</p>
-                  <p className="text-sm text-green-800 dark:text-green-200">
+                  <p className="font-medium text-success dark:text-success">DNS record verified</p>
+                  <p className="text-sm text-success dark:text-success">
                     Ready to issue wildcard certificate for *.{wizardDomain}
                   </p>
                 </div>
@@ -407,11 +419,11 @@ const SSLManager = () => {
 
           {wizardStep === 3 && (
             <div className="px-6 py-6 space-y-4">
-              <div className="flex items-center gap-3 p-4 bg-green-50 dark:bg-green-950/20 rounded-lg">
-                <CheckCircle className="w-6 h-6 text-green-600 flex-shrink-0" />
+              <div className="flex items-center gap-3 p-4 bg-success dark:bg-success/20 rounded-lg">
+                <CheckCircle className="w-6 h-6 text-success flex-shrink-0" />
                 <div>
-                  <p className="font-medium text-green-900 dark:text-green-100">Wildcard certificate issued!</p>
-                  <p className="text-sm text-green-800 dark:text-green-200">
+                  <p className="font-medium text-success dark:text-success">Wildcard certificate issued!</p>
+                  <p className="text-sm text-success dark:text-success">
                     *.{wizardDomain} is now covered. Auto-renewal enabled.
                   </p>
                 </div>
@@ -422,36 +434,36 @@ const SSLManager = () => {
           <DialogFooter className="px-6 py-4 bg-muted/30 border-t border-border">
             {wizardStep === 0 && (
               <>
-                <Button variant="ghost" className="font-bold text-muted-foreground" onClick={handleCloseWizard} disabled={actionsLoading}>
+                <Button variant="ghost" className="font-medium text-muted-foreground" onClick={handleCloseWizard} disabled={actionsLoading}>
                   Cancel
                 </Button>
-                <Button onClick={handleAddDomain} disabled={actionsLoading || !newDomain.trim()} className="px-6 font-bold">
+                <Button onClick={handleAddDomain} disabled={actionsLoading || !newDomain.trim()} className="px-6 font-medium">
                   {actionsLoading ? 'Processing...' : 'Next'}
                 </Button>
               </>
             )}
             {wizardStep === 1 && (
               <>
-                <Button variant="ghost" className="font-bold text-muted-foreground" onClick={handleCloseWizard} disabled={verifying}>
+                <Button variant="ghost" className="font-medium text-muted-foreground" onClick={handleCloseWizard} disabled={verifying}>
                   Cancel
                 </Button>
-                <Button onClick={handleVerifyDNS} disabled={verifying} className="px-6 font-bold">
+                <Button onClick={handleVerifyDNS} disabled={verifying} className="px-6 font-medium">
                   {verifying ? 'Checking...' : 'Verify DNS'}
                 </Button>
               </>
             )}
             {wizardStep === 2 && (
               <>
-                <Button variant="ghost" className="font-bold text-muted-foreground" onClick={handleCloseWizard} disabled={issuing}>
+                <Button variant="ghost" className="font-medium text-muted-foreground" onClick={handleCloseWizard} disabled={issuing}>
                   Cancel
                 </Button>
-                <Button onClick={handleIssueWildcard} disabled={issuing} className="px-6 font-bold">
+                <Button onClick={handleIssueWildcard} disabled={issuing} className="px-6 font-medium">
                   {issuing ? 'Issuing...' : 'Issue Certificate'}
                 </Button>
               </>
             )}
             {wizardStep === 3 && (
-              <Button onClick={handleCloseWizard} className="px-6 font-bold w-full">
+              <Button onClick={handleCloseWizard} className="px-6 font-medium w-full">
                 Done
               </Button>
             )}

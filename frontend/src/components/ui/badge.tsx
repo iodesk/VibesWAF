@@ -11,14 +11,14 @@ function Badge({ className, variant = "default", ...props }: BadgeProps) {
     secondary: "bg-secondary text-secondary-foreground",
     destructive: "bg-destructive/10 text-destructive",
     outline: "bg-transparent text-foreground border border-border",
-    success: "bg-green-500/10 text-green-600 dark:text-green-400",
-    warning: "bg-yellow-500/10 text-yellow-600 dark:text-yellow-400",
+    success: "bg-success/10 text-success dark:text-success",
+    warning: "bg-warning/10 text-warning dark:text-warning",
   }
 
   return (
     <div
       className={cn(
-        "inline-flex items-center rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide transition-colors",
+        "inline-flex items-center rounded px-2 py-0.5 text-xs font-semibold transition-colors",
         variants[variant],
         className
       )}

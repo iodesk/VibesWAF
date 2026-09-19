@@ -97,7 +97,7 @@ export default function AnomalyBehavior() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Total Rules</p>
+                <p className="text-sm font-medium text-muted-foreground">Total Rules</p>
                 <div className="text-xl font-bold mt-1">{formData ? Object.keys(formData.rules).length : 0}</div>
               </div>
               <div className="p-2 rounded-md icon-container-primary">
@@ -110,7 +110,7 @@ export default function AnomalyBehavior() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Header Rules</p>
+                <p className="text-sm font-medium text-muted-foreground">Header Rules</p>
                 <div className="text-xl font-bold mt-1">{headerRules.length}</div>
               </div>
               <div className="p-2 rounded-md icon-container-warning">
@@ -123,7 +123,7 @@ export default function AnomalyBehavior() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Cookie Rules</p>
+                <p className="text-sm font-medium text-muted-foreground">Cookie Rules</p>
                 <div className="text-xl font-bold mt-1">{cookieRules.length}</div>
               </div>
               <div className="p-2 rounded-md icon-container-success">
@@ -141,7 +141,7 @@ export default function AnomalyBehavior() {
             <div className="flex items-center gap-2">
               <Shield className="w-4 h-4 icon-neutral" />
               <CardTitle className="text-sm font-semibold">Header Inconsistency</CardTitle>
-              <Badge className="bg-muted text-muted-foreground text-[9px] px-1.5 py-0 font-bold">{headerRules.length} rules</Badge>
+              <Badge className="bg-muted text-muted-foreground px-1.5 py-0 ">{headerRules.length} rules</Badge>
             </div>
             <Button onClick={handleSave} disabled={!formData} className="btn-primary hover:opacity-90 shadow-none px-6 h-9">
               <Save className="w-4 h-4 mr-2" />
@@ -154,8 +154,8 @@ export default function AnomalyBehavior() {
             {headerRules.map(([key, meta]) => (
               <div key={key} className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label className="text-xs font-bold text-foreground">{meta.label}</Label>
-                  <Badge className="bg-foreground text-background font-mono text-xs">+{formData?.rules[key] || 0}</Badge>
+                  <Label className="font-bold text-foreground">{meta.label}</Label>
+                  <Badge className="bg-foreground text-background font-mono ">+{formData?.rules[key] || 0}</Badge>
                 </div>
                 <Input
                   type="number"
@@ -163,7 +163,7 @@ export default function AnomalyBehavior() {
                   onChange={(e) => handleRuleChange(key, parseInt(e.target.value) || 0)}
                   className="h-9 border-input"
                 />
-                <p className="text-[10px] text-muted-foreground">{meta.description}</p>
+                <p className="text-sm text-muted-foreground">{meta.description}</p>
               </div>
             ))}
           </div>
@@ -176,7 +176,7 @@ export default function AnomalyBehavior() {
           <div className="flex items-center gap-2">
             <Cookie className="w-4 h-4 icon-neutral" />
             <CardTitle className="text-sm font-semibold">Cookie Anomaly</CardTitle>
-            <Badge className="bg-muted text-muted-foreground text-[9px] px-1.5 py-0 font-bold">{cookieRules.length} rules</Badge>
+            <Badge className="bg-muted text-muted-foreground px-1.5 py-0 ">{cookieRules.length} rules</Badge>
           </div>
         </CardHeader>
         <CardContent className="pt-6">
@@ -184,8 +184,8 @@ export default function AnomalyBehavior() {
             {cookieRules.map(([key, meta]) => (
               <div key={key} className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label className="text-xs font-bold text-foreground">{meta.label}</Label>
-                  <Badge className="bg-foreground text-background font-mono text-xs">+{formData?.rules[key] || 0}</Badge>
+                  <Label className="font-bold text-foreground">{meta.label}</Label>
+                  <Badge className="bg-foreground text-background font-mono ">+{formData?.rules[key] || 0}</Badge>
                 </div>
                 <Input
                   type="number"
@@ -193,7 +193,7 @@ export default function AnomalyBehavior() {
                   onChange={(e) => handleRuleChange(key, parseInt(e.target.value) || 0)}
                   className="h-9 border-input"
                 />
-                <p className="text-[10px] text-muted-foreground">{meta.description}</p>
+                <p className="text-sm text-muted-foreground">{meta.description}</p>
               </div>
             ))}
           </div>
@@ -206,7 +206,7 @@ export default function AnomalyBehavior() {
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-4 h-4 icon-neutral" />
             <CardTitle className="text-sm font-semibold">JA4 TLS Fingerprint</CardTitle>
-            <Badge className="bg-muted text-muted-foreground text-[9px] px-1.5 py-0 font-bold">{ja4Rules.length} rules</Badge>
+            <Badge className="bg-muted text-muted-foreground px-1.5 py-0 ">{ja4Rules.length} rules</Badge>
           </div>
         </CardHeader>
         <CardContent className="pt-6">
@@ -214,8 +214,8 @@ export default function AnomalyBehavior() {
             {ja4Rules.map(([key, meta]) => (
               <div key={key} className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <Label className="text-xs font-bold text-foreground">{meta.label}</Label>
-                  <Badge className="bg-foreground text-background font-mono text-xs">+{formData?.rules[key] || 0}</Badge>
+                  <Label className="font-bold text-foreground">{meta.label}</Label>
+                  <Badge className="bg-foreground text-background font-mono ">+{formData?.rules[key] || 0}</Badge>
                 </div>
                 <Input
                   type="number"
@@ -223,7 +223,7 @@ export default function AnomalyBehavior() {
                   onChange={(e) => handleRuleChange(key, parseInt(e.target.value) || 0)}
                   className="h-9 border-input"
                 />
-                <p className="text-[10px] text-muted-foreground">{meta.description}</p>
+                <p className="text-sm text-muted-foreground">{meta.description}</p>
               </div>
             ))}
           </div>
@@ -236,8 +236,8 @@ export default function AnomalyBehavior() {
           <div className="flex items-start gap-3">
             <AlertTriangle className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
             <div className="space-y-1">
-              <p className="text-xs font-bold text-foreground">How it works</p>
-              <p className="text-[11px] text-muted-foreground leading-relaxed">
+              <p className="text-xs font-medium text-foreground">How it works</p>
+              <p className="text-xs text-muted-foreground leading-relaxed">
                 Protocol anomaly scores contribute to the <strong>Protocol Anomaly</strong> category in the scoring engine.
                 Set a rule to 0 to disable it. Scores are capped by the category max score configured in Scoring Engine.
                 JA4 TLS fingerprint is extracted by OpenResty and passed via X-JA4 header. More JA4 rules can be added as fingerprint database grows.

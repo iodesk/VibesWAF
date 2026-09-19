@@ -15,18 +15,15 @@ import (
 	"github.com/iodesk/VibesWAF/internal/service"
 )
 
-
 type AuthHandler struct {
 	authService *service.AuthService
 }
-
 
 func NewAuthHandler(authService *service.AuthService) *AuthHandler {
 	return &AuthHandler{
 		authService: authService,
 	}
 }
-
 
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	var req model.LoginRequest
@@ -35,12 +32,10 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-
 	if req.Username == "" || req.Password == "" {
 		http.Error(w, `{"error":"Username and password are required"}`, http.StatusBadRequest)
 		return
 	}
-
 
 	session, user, err := h.authService.Login(req.Username, req.Password)
 	if err != nil {
@@ -52,8 +47,6 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-
-
 	http.SetCookie(w, &http.Cookie{
 		Name:     "session",
 		Value:    session.Token,
@@ -64,14 +57,12 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		SameSite: http.SameSiteLaxMode,
 	})
 
-
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(model.AuthResponse{
 		User:    user,
 		Message: "Login successful",
 	})
 }
-
 
 func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 
@@ -80,7 +71,6 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 
 		h.authService.Logout(cookie.Value)
 	}
-
 
 	http.SetCookie(w, &http.Cookie{
 		Name:     "session",
@@ -98,7 +88,6 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-
 func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 
 	cookie, err := r.Cookie("session")
@@ -107,18 +96,15 @@ func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-
 	user, err := h.authService.GetUserBySession(cookie.Value)
 	if err != nil {
 		http.Error(w, `{"error":"Unauthorized"}`, http.StatusUnauthorized)
 		return
 	}
 
-
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(user)
 }
-
 
 func (h *AuthHandler) NeedsSetup(w http.ResponseWriter, r *http.Request) {
 	needed, err := h.authService.NeedsSetup()
@@ -221,20 +207,17 @@ func (h *AuthHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-
 	user, err := h.authService.GetUserBySession(cookie.Value)
 	if err != nil {
 		http.Error(w, `{"error":"Unauthorized"}`, http.StatusUnauthorized)
 		return
 	}
 
-
 	var req model.ChangePasswordRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, `{"error":"Invalid request body"}`, http.StatusBadRequest)
 		return
 	}
-
 
 	if req.OldPassword == "" || req.NewPassword == "" {
 		http.Error(w, `{"error":"Old password and new password are required"}`, http.StatusBadRequest)
@@ -245,7 +228,6 @@ func (h *AuthHandler) ChangePassword(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"New password must be at least 8 characters"}`, http.StatusBadRequest)
 		return
 	}
-
 
 	err = h.authService.ChangePassword(user.ID, req.OldPassword, req.NewPassword)
 	if err != nil {

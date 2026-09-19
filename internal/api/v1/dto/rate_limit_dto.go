@@ -1,6 +1,5 @@
 package dto
 
-
 type RateLimitConfig struct {
 	Enabled      bool   `json:"enabled"`
 	Duration     int    `json:"duration"`
@@ -15,15 +14,19 @@ type FloodExclude struct {
 }
 
 type RateLimitResponse struct {
-	Basic   RateLimitConfig `json:"basic"`
-	Attack  RateLimitConfig `json:"attack"`
-	Error   RateLimitConfig `json:"error"`
-	Exclude FloodExclude    `json:"exclude"`
+	Basic     RateLimitConfig `json:"basic"`
+	Attack    RateLimitConfig `json:"attack"`
+	Error     RateLimitConfig `json:"error"`
+	StreamTCP RateLimitConfig `json:"stream_tcp"`
+	StreamUDP RateLimitConfig `json:"stream_udp"`
+	Exclude   FloodExclude    `json:"exclude"`
 }
 
 type RateLimitUpdateRequest struct {
-	Basic   *RateLimitConfig `json:"basic,omitempty"`
-	Attack  *RateLimitConfig `json:"attack,omitempty"`
-	Error   *RateLimitConfig `json:"error,omitempty"`
-	Exclude *FloodExclude    `json:"exclude,omitempty"`
+	Basic     *RateLimitConfig `json:"basic,omitempty"`
+	Attack    *RateLimitConfig `json:"attack,omitempty"`
+	Error     *RateLimitConfig `json:"error,omitempty"`
+	StreamTCP *RateLimitConfig `json:"stream_tcp,omitempty"`
+	StreamUDP *RateLimitConfig `json:"stream_udp,omitempty"`
+	Exclude   *FloodExclude    `json:"exclude,omitempty"`
 }

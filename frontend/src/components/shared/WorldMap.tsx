@@ -1,5 +1,6 @@
 import { ComposableMap, Geographies, Geography, Marker } from 'react-simple-maps'
 import { useTheme } from '@/contexts/ThemeContext'
+import { useChartTheme } from '@/lib/chartTheme'
 import { useState } from 'react'
 import { getCountryName } from '@/lib/countries'
 
@@ -85,14 +86,13 @@ export function WorldMap({ countryData }: WorldMapProps) {
     '690': 'SC', '480': 'MU', '174': 'KM', '450': 'MG', '638': 'RE',
   }
 
+  const chart = useChartTheme()
+
   const maxValue = Math.max(...countryData.map(c => c.total), 1)
 
   const getCountryColor = (total: number) => {
     const intensity = total / maxValue
-    if (theme === 'dark') {
-      return `rgba(107, 174, 245, ${0.3 + intensity * 0.3})`
-    }
-    return `rgba(107, 174, 245, ${0.25 + intensity * 0.35})`
+    return chart.map.heat(intensity)
   }
 
   const handleMouseEnter = (geo: any) => () => {
@@ -116,11 +116,7 @@ export function WorldMap({ countryData }: WorldMapProps) {
     <div className="w-full h-full flex items-center justify-center relative">
       {tooltip && (
         <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-10 pointer-events-none">
-          <div className={`px-4 py-2.5 rounded-lg shadow-lg border backdrop-blur-sm ${
-            theme === 'dark' 
-              ? 'bg-slate-800/95 border-slate-700 text-slate-100' 
-              : 'bg-white/95 border-slate-200 text-slate-900'
-          }`}>
+          <div className="px-4 py-2.5 rounded-lg border backdrop-blur-sm bg-popover/95 border-border text-foreground">
             <p className="text-sm font-semibold">{tooltip.name}</p>
             <p className="text-xs text-muted-foreground mt-0.5">{tooltip.count.toLocaleString()} requests</p>
           </div>
@@ -149,14 +145,14 @@ export function WorldMap({ countryData }: WorldMapProps) {
               
               const defaultFill = isTop3Country 
                 ? getCountryColor(total)
-                : (theme === 'dark' ? '#1e293b' : '#e2e8f0')
+                : chart.map.land
               
               return (
                 <Geography
                   key={geo.rsmKey}
                   geography={geo}
                   fill={defaultFill}
-                  stroke={theme === 'dark' ? '#334155' : '#cbd5e1'}
+                  stroke={chart.map.stroke}
                   strokeWidth={0.3}
                   onMouseEnter={handleMouseEnter(geo)}
                   onMouseLeave={handleMouseLeave}

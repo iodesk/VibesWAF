@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
+import LogoMark from '../../components/shared/LogoMark'
 import { useAuth } from '@/contexts/AuthContext'
 import { useDemo } from '@/contexts/DemoContext'
-import { Shield, AlertCircle, Info } from 'lucide-react'
+import { AlertCircle, Info } from 'lucide-react'
 
 export default function Login() {
   const [username, setUsername] = useState('')
@@ -27,33 +28,33 @@ export default function Login() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-background">
       {/* Left panel — branding */}
-      <div className="hidden lg:flex lg:w-[420px] bg-[hsl(var(--color-sidebar))] flex-col justify-between p-10 shrink-0 min-h-screen">
+      <div className="hidden lg:flex lg:w-105 bg-sidebar flex-col justify-between p-10 shrink-0 min-h-screen">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-md btn-primary flex items-center justify-center">
-            <Shield className="w-4 h-4 text-white" />
+            <LogoMark className="w-8 h-8" />
           </div>
-          <span className="font-bold text-white text-sm">VibesWAF</span>
+          <span className="font-medium text-white text-sm">VibesWAF</span>
         </div>
         <div>
-          <p className="text-2xl font-bold text-white leading-snug mb-3">
+          <p className="text-2xl font-medium text-white leading-snug mb-3">
             VibesWAF
           </p>
-          <p className="text-sm text-[hsl(var(--color-sidebar-foreground))] leading-relaxed">
+          <p className="text-sm text-sidebar-foreground leading-relaxed">
             A reverse proxy and WAF for personal use and experimentation.
           </p>
         </div>
-        <p className="text-[11px] text-[hsl(var(--color-sidebar-foreground))]">VibesWAF</p>
+        <p className="text-xs text-sidebar-foreground">VibesWAF</p>
       </div>
 
       {/* Right panel — form */}
       <div className="flex-1 flex items-center justify-center p-6 bg-background">
-        <div className="w-[400px]">
+        <div className="w-100">
           {/* Mobile logo */}
           <div className="flex items-center gap-2 mb-8 lg:hidden">
             <div className="w-8 h-8 rounded-md btn-primary flex items-center justify-center">
-              <Shield className="w-4 h-4 text-white" />
+              <LogoMark className="w-8 h-8" />
             </div>
-            <span className="font-bold text-foreground">VibesWAF</span>
+            <span className="font-medium text-foreground">VibesWAF</span>
           </div>
 
           <div className="mb-6">
@@ -62,12 +63,12 @@ export default function Login() {
           </div>
 
           {isDemoMode && demoUser && demoPass && (
-            <div className="mb-4 p-3 bg-blue-500/10 border border-blue-500/20 rounded flex items-start gap-2.5">
-              <Info className="w-4 h-4 text-blue-500 shrink-0 mt-0.5" />
-              <div className="text-xs text-blue-600 dark:text-blue-400 space-y-0.5">
+            <div className="mb-4 p-3 bg-primary/10 border border-primary/20 rounded flex items-start gap-2.5">
+              <Info className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+              <div className="text-xs text-primary dark:text-primary space-y-0.5">
                 <p className="font-semibold">Demo Credentials</p>
-                <p>Username: <span className="font-mono font-bold">{demoUser}</span></p>
-                <p>Password: <span className="font-mono font-bold">{demoPass}</span></p>
+                <p>Username: <span className="font-mono font-medium">{demoUser}</span></p>
+                <p>Password: <span className="font-mono font-medium">{demoPass}</span></p>
               </div>
             </div>
           )}
@@ -115,7 +116,7 @@ export default function Login() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-9 btn-primary hover:opacity-90 text-white text-sm font-medium rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full h-9 btn-primary hover:opacity-90 text-primary-foreground text-sm font-medium rounded transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {loading ? (
                 <span className="flex items-center justify-center gap-2">
@@ -126,7 +127,7 @@ export default function Login() {
             </button>
           </form>
 
-          <p className="mt-5 text-center text-[11px] text-muted-foreground">
+          <p className="mt-5 text-center text-xs text-muted-foreground">
             Protected by VibesWAF
           </p>
         </div>

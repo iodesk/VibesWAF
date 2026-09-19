@@ -1,6 +1,6 @@
 # Pipeline Flow
 
-Request processing flow for the Wafer WAF engine.
+Request processing flow for the VibesWAF engine.
 
 ---
 
@@ -34,7 +34,8 @@ Request processing flow for the Wafer WAF engine.
         ┌──────────────────────── PHASE 2: SCORING ───────────────────────────┐
         │ (cumulative, no per-stage decision)                                  │
         │                                                                      │
-        │  IPReputation → BotDetection → WAFEngine → ProtocolAnomaly → Trust   │
+        │  IPReputation → BotDetection → WAFEngine → ProtocolAnomaly           │
+        │  → TrustedHistory → StableSession → Trust                            │
         │                                                                      │
         │  each handler: ctx.AddScore(category, rule, points)                  │
         │  handlers respect ShouldSkipModule for granular bypass               │
@@ -42,8 +43,8 @@ Request processing flow for the Wafer WAF engine.
                                             │ apply weights (cap + multiplier) → ClampTotal
                                             ▼
         ┌──────────────────────── PHASE 3: DECISION ──────────────────────────┐
-        │  total ≥ Block(80)      → block                                      │
-        │  total ≥ Challenge(50)  → challenge                                  │
+        │  total ≥ Block(70)      → block                                      │
+        │  total ≥ Challenge(35)  → challenge                                  │
         │  else                   → allow                                      │
         └──────────────────────────────────┬───────────────────────────────────┘
                                             ▼
@@ -124,12 +125,18 @@ Order: `ChallengeValidator → IPAccess → Flood → RateLimit → Cache → Ru
 
 ### Phase 2 — Scoring (cumulative)
 
-Order: `IPReputation → BotDetection → WAFEngine → ProtocolAnomaly → TrustedHistory → Trust`
+Order: `IPReputation → BotDetection → WAFEngine → ProtocolAnomaly → TrustedHistory → StableSession → Trust`
 
 - Each handler only **contributes score** via `ctx.AddScore(category, rule, points)`.
 - No handler makes a block/challenge decision (AGENTS.md: no per-stage action).
 - Trust = negative score (reduction for verified users).
-- TrustedHistory = negative score for IPs with N consecutive clean requests (configurable threshold).
+- TrustedHistory = negative score for IPs with N consecutive **clean** requests (configurable
+  threshold), where clean means allowed **and** violation-free. Violations are counted per class
+  (`waf` / `protocol` / `header`) at most once per second per IP and reset the streak only when
+  the class reaches its own threshold; ignored CRS rule ids/categories and low-severity rules do
+  not count. A reset shows up as `trusted_history` / `RESET` with the reason. Streak TTL, tick
+  cooldown, violation counter TTL and reset-message TTL are configurable (`0` = built-in default),
+  and the stored scoring config is merged over the defaults on read.
 - Handlers check `ShouldSkipModule` for granular bypass from skip rules.
 - After all handlers: multiplier → cap per category applied, then `ClampTotal` (0–100).
 - **Full reference:** [phase2-scoring.md](phase2-scoring.md)

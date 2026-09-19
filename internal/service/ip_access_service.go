@@ -24,9 +24,9 @@ type ipAccessSnapshot struct {
 }
 
 type IPAccessService struct {
-	repo  repository.IPAccessRepository
-	state unsafe.Pointer
-	mu    sync.RWMutex
+	repo   repository.IPAccessRepository
+	state  unsafe.Pointer
+	mu     sync.RWMutex
 	stopCh chan struct{}
 }
 
@@ -41,11 +41,9 @@ func NewIPAccessService(repo repository.IPAccessRepository) *IPAccessService {
 	return s
 }
 
-
 func (s *IPAccessService) List(appID string) ([]*ip_access.IPAccessRule, error) {
 	return s.repo.ListByApp(appID)
 }
-
 
 func (s *IPAccessService) Create(req *ip_access.CreateRequest) (*ip_access.IPAccessRule, error) {
 	if req.AppID == "" {
@@ -66,7 +64,6 @@ func (s *IPAccessService) Create(req *ip_access.CreateRequest) (*ip_access.IPAcc
 
 	return s.repo.Create(req)
 }
-
 
 func (s *IPAccessService) Update(appID string, id int, req *ip_access.UpdateRequest) (*ip_access.IPAccessRule, error) {
 	existing, err := s.repo.GetByID(id)
@@ -96,7 +93,6 @@ func (s *IPAccessService) Update(appID string, id int, req *ip_access.UpdateRequ
 	return s.repo.Update(id, req)
 }
 
-
 func (s *IPAccessService) Delete(appID string, id int) error {
 	existing, err := s.repo.GetByID(id)
 	if err != nil {
@@ -108,7 +104,6 @@ func (s *IPAccessService) Delete(appID string, id int) error {
 
 	return s.repo.Delete(id)
 }
-
 
 func (s *IPAccessService) CheckIP(appID string, ip string) (*ip_access.IPAccessRule, error) {
 	return s.CheckIPInMemory(appID, ip)
@@ -214,7 +209,6 @@ func (s *IPAccessService) Stop() {
 	}
 }
 
-
 func (s *IPAccessService) validateIPRange(ipRange string) error {
 
 	_, _, err := net.ParseCIDR(ipRange)
@@ -222,19 +216,13 @@ func (s *IPAccessService) validateIPRange(ipRange string) error {
 		return nil
 	}
 
-
 	ip := net.ParseIP(ipRange)
 	if ip == nil {
 		return fmt.Errorf("invalid IP address or CIDR notation: %s", ipRange)
 	}
 
-
-
-
-
 	return nil
 }
-
 
 func (s *IPAccessService) checkOverlap(appID string, ipRange string, excludeID int) error {
 
@@ -242,7 +230,6 @@ func (s *IPAccessService) checkOverlap(appID string, ipRange string, excludeID i
 	if err != nil {
 		return fmt.Errorf("failed to check overlap: %w", err)
 	}
-
 
 	_, newNet, err := net.ParseCIDR(ipRange)
 	if err != nil {
@@ -260,7 +247,6 @@ func (s *IPAccessService) checkOverlap(appID string, ipRange string, excludeID i
 		_, newNet, _ = net.ParseCIDR(ipRange)
 	}
 
-
 	for _, rule := range rules {
 		if rule.ID == excludeID {
 			continue
@@ -270,7 +256,6 @@ func (s *IPAccessService) checkOverlap(appID string, ipRange string, excludeID i
 		if err != nil {
 			continue
 		}
-
 
 		if newNet.Contains(existingNet.IP) || existingNet.Contains(newNet.IP) {
 			return fmt.Errorf("IP range overlaps with existing rule: %s (ID: %d)", rule.IPRange, rule.ID)

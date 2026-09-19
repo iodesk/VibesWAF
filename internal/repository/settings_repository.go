@@ -121,7 +121,13 @@ func (r *SettingsRepository) GetScoringConfig() (model.ScoringConfig, error) {
 		return model.ScoringConfig{}, err
 	}
 
-	var config model.ScoringConfig
+	return mergeScoringConfig(val)
+}
+
+// mergeScoringConfig unmarshals the stored config on top of the current defaults,
+// so a key added after the row was written takes effect without a dashboard save.
+func mergeScoringConfig(val []byte) (model.ScoringConfig, error) {
+	config := model.DefaultScoringConfig()
 	if err := json.Unmarshal(val, &config); err != nil {
 		return model.ScoringConfig{}, err
 	}

@@ -2,9 +2,9 @@ package app
 
 import (
 	"fmt"
+	"hash/fnv"
 	"net"
 	"net/http"
-	"hash/fnv"
 	"os"
 	"strconv"
 	"strings"
@@ -19,7 +19,7 @@ type Upstream struct {
 	Port    int    `json:"port"`
 	Weight  int    `json:"weight"`
 	Enabled bool   `json:"enabled"`
-	Healthy bool   `json:"healthy,omitempty"`
+	Healthy bool   `json:"healthy"`
 }
 
 type AppConfig struct {
@@ -27,8 +27,8 @@ type AppConfig struct {
 	Upstreams   []Upstream `json:"upstreams"`
 	LBMethod    string     `json:"lb_method"`
 
-	ListenPort  int    `json:"listen_port,omitempty"`
-	BackendPort int    `json:"backend_port,omitempty"`
+	ListenPort   int    `json:"listen_port,omitempty"`
+	BackendPort  int    `json:"backend_port,omitempty"`
 	StreamConfig string `json:"stream_config,omitempty"`
 
 	RedirectHTTPS bool              `json:"redirect_https"`
@@ -84,18 +84,18 @@ type AdvancedConfig struct {
 }
 
 type CORSConfig struct {
-	Enabled        bool     `json:"enabled"`
-	AllowOrigins   []string `json:"allow_origins,omitempty"`
-	AllowMethods   []string `json:"allow_methods,omitempty"`
-	AllowHeaders   []string `json:"allow_headers,omitempty"`
-	ExposeHeaders  []string `json:"expose_headers,omitempty"`
-	AllowCreds     bool     `json:"allow_credentials"`
-	MaxAge         int      `json:"max_age"`
+	Enabled       bool     `json:"enabled"`
+	AllowOrigins  []string `json:"allow_origins,omitempty"`
+	AllowMethods  []string `json:"allow_methods,omitempty"`
+	AllowHeaders  []string `json:"allow_headers,omitempty"`
+	ExposeHeaders []string `json:"expose_headers,omitempty"`
+	AllowCreds    bool     `json:"allow_credentials"`
+	MaxAge        int      `json:"max_age"`
 }
 
 type CacheConfig struct {
 	Enabled bool `json:"enabled"`
-	TTL     int `json:"ttl"`
+	TTL     int  `json:"ttl"`
 }
 
 // ExtractClientIP returns the real client IP by walking X-Forwarded-For
@@ -345,6 +345,7 @@ type App struct {
 
 	Config AppConfig
 
+	Enabled         bool
 	UnderAttackMode bool
 
 	CreatedAt time.Time
@@ -353,6 +354,10 @@ type App struct {
 
 // rrCounters holds per-app atomic round-robin counters (keyed by app ID).
 var rrCounters sync.Map
+
+func (a *App) Serving() bool {
+	return a != nil && a.Enabled
+}
 
 func (a *App) IsStream() bool {
 	if len(a.Config.Upstreams) == 0 {

@@ -29,8 +29,8 @@ type ProtocolViolation struct {
 
 type ProtocolEvidence struct {
 	Violations []ProtocolViolation `json:"violations"`
-	JA4        string `json:"ja4,omitempty"`
-	JA4H       string `json:"ja4h,omitempty"`
+	JA4        string              `json:"ja4,omitempty"`
+	JA4H       string              `json:"ja4h,omitempty"`
 }
 
 type ProtocolAnomalyHandler struct {
@@ -319,9 +319,10 @@ func (h *ProtocolAnomalyHandler) isCookieTimestampFuture(value string) bool {
 // then sets context keys for display and stable session tracking.
 //
 // JA4H format: ja4h_<A>_<B>_<C>_<D>
-//   B = SHA256(header names in request order), 12 hex ← parts[2], header names hash
-//   C = SHA256(cookie names sorted), 12 hex
-//   D = SHA256(cookie values sorted), 12 hex
+//
+//	B = SHA256(header names in request order), 12 hex ← parts[2], header names hash
+//	C = SHA256(cookie names sorted), 12 hex
+//	D = SHA256(cookie values sorted), 12 hex
 //
 // This function extracts B (header hash) for stable session fingerprinting,
 // and computes a separate UA hash for real UA consistency tracking.

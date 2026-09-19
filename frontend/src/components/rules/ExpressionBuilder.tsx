@@ -211,7 +211,7 @@ export function ExpressionBuilder({ value, onChange }: ExpressionBuilderProps) {
                       onClick={() => updateCondition(condition.id, { logicAfter: 'AND' })}
                       className={`px-3 py-1 text-xs font-medium rounded-l transition-colors ${
                         condition.logicAfter === 'AND'
-                          ? 'btn-primary text-white'
+                          ? 'btn-primary text-primary-foreground'
                           : 'text-muted-foreground hover:bg-background/50'
                       }`}
                     >
@@ -222,7 +222,7 @@ export function ExpressionBuilder({ value, onChange }: ExpressionBuilderProps) {
                       onClick={() => updateCondition(condition.id, { logicAfter: 'OR' })}
                       className={`px-3 py-1 text-xs font-medium rounded-r transition-colors ${
                         condition.logicAfter === 'OR'
-                          ? 'btn-primary text-white'
+                          ? 'btn-primary text-primary-foreground'
                           : 'text-muted-foreground hover:bg-background/50'
                       }`}
                     >

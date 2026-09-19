@@ -13,7 +13,6 @@ import (
 	"github.com/iodesk/VibesWAF/internal/service"
 )
 
-
 type RateLimitHandler struct {
 	repo             *repository.SettingsRepository
 	rateLimitService *service.RateLimitService
@@ -28,7 +27,6 @@ func NewRateLimitHandler(repo *repository.SettingsRepository, rateLimitService *
 	}
 }
 
-
 func (h *RateLimitHandler) GetRateLimitConfig(w http.ResponseWriter, r *http.Request) {
 	config, err := h.repo.GetRateLimitConfig()
 	if err != nil {
@@ -36,17 +34,17 @@ func (h *RateLimitHandler) GetRateLimitConfig(w http.ResponseWriter, r *http.Req
 		return
 	}
 
-
 	response := dto.RateLimitResponse{
-		Basic:   convertProfileToDTO(config.Basic),
-		Attack:  convertProfileToDTO(config.Attack),
-		Error:   convertProfileToDTO(config.Error),
-		Exclude: convertExcludeToDTO(config.Exclude),
+		Basic:     convertProfileToDTO(config.Basic),
+		Attack:    convertProfileToDTO(config.Attack),
+		Error:     convertProfileToDTO(config.Error),
+		StreamTCP: convertProfileToDTO(config.StreamTCP),
+		StreamUDP: convertProfileToDTO(config.StreamUDP),
+		Exclude:   convertExcludeToDTO(config.Exclude),
 	}
 
 	respondJSON(w, http.StatusOK, response)
 }
-
 
 func (h *RateLimitHandler) UpdateRateLimitConfig(w http.ResponseWriter, r *http.Request) {
 	if appcfg.GetAppConfig().DemoMode {
@@ -60,13 +58,11 @@ func (h *RateLimitHandler) UpdateRateLimitConfig(w http.ResponseWriter, r *http.
 		return
 	}
 
-
 	config, err := h.repo.GetRateLimitConfig()
 	if err != nil {
 		respondError(w, http.StatusInternalServerError, "Failed to load current config")
 		return
 	}
-
 
 	if req.Basic != nil {
 		config.Basic = convertProfileFromDTO(*req.Basic)
@@ -77,10 +73,15 @@ func (h *RateLimitHandler) UpdateRateLimitConfig(w http.ResponseWriter, r *http.
 	if req.Error != nil {
 		config.Error = convertProfileFromDTO(*req.Error)
 	}
+	if req.StreamTCP != nil {
+		config.StreamTCP = convertProfileFromDTO(*req.StreamTCP)
+	}
+	if req.StreamUDP != nil {
+		config.StreamUDP = convertProfileFromDTO(*req.StreamUDP)
+	}
 	if req.Exclude != nil {
 		config.Exclude = convertExcludeFromDTO(*req.Exclude)
 	}
-
 
 	if err := h.repo.UpdateRateLimitConfig(config); err != nil {
 		respondError(w, http.StatusInternalServerError, "Failed to save rate limit config")
@@ -91,17 +92,17 @@ func (h *RateLimitHandler) UpdateRateLimitConfig(w http.ResponseWriter, r *http.
 		h.rateLimitService.InvalidateCache("")
 	}
 
-
 	response := dto.RateLimitResponse{
-		Basic:   convertProfileToDTO(config.Basic),
-		Attack:  convertProfileToDTO(config.Attack),
-		Error:   convertProfileToDTO(config.Error),
-		Exclude: convertExcludeToDTO(config.Exclude),
+		Basic:     convertProfileToDTO(config.Basic),
+		Attack:    convertProfileToDTO(config.Attack),
+		Error:     convertProfileToDTO(config.Error),
+		StreamTCP: convertProfileToDTO(config.StreamTCP),
+		StreamUDP: convertProfileToDTO(config.StreamUDP),
+		Exclude:   convertExcludeToDTO(config.Exclude),
 	}
 
 	respondJSON(w, http.StatusOK, response)
 }
-
 
 func convertProfileToDTO(profile model.RateLimitProfile) dto.RateLimitConfig {
 	return dto.RateLimitConfig{
@@ -139,28 +140,35 @@ func convertExcludeFromDTO(dto dto.FloodExclude) model.FloodExclude {
 
 func (h *RateLimitHandler) GetStats(w http.ResponseWriter, r *http.Request) {
 	if h.logger == nil || h.logger.Conn() == nil {
-		respondJSON(w, http.StatusOK, map[string]int64{"basic": 0, "attack": 0, "error": 0})
+		respondJSON(w, http.StatusOK, map[string]int64{"basic": 0, "attack": 0, "error": 0, "stream_tcp": 0, "stream_udp": 0})
 		return
 	}
 
 	query := `SELECT
-		countIf(reason = 'rate_limit_exceeded' OR reason = 'basic_access_limit' OR reason = 'flood_penalty_active') as basic,
+		countIf((reason = 'rate_limit_exceeded' OR reason = 'basic_access_limit' OR reason = 'flood_penalty_active')
+			AND JSONExtractString(pipeline_trace, 'request', 'path') NOT IN ('stream_tcp', 'stream_udp')) as basic,
 		countIf(reason = 'attack_flood_exceeded') as attack,
-		countIf(reason = 'error_flood_exceeded') as error
+		countIf(reason = 'error_flood_exceeded') as error,
+		countIf((reason = 'rate_limit_exceeded' OR reason = 'flood_penalty_active')
+			AND JSONExtractString(pipeline_trace, 'request', 'path') = 'stream_tcp') as stream_tcp,
+		countIf((reason = 'rate_limit_exceeded' OR reason = 'flood_penalty_active')
+			AND JSONExtractString(pipeline_trace, 'request', 'path') = 'stream_udp') as stream_udp
 	FROM waf_events
 	WHERE ts >= now() - toIntervalDay(30)
 		AND action IN ('block', 'challenge')`
 
-	var basic, attack, errCount uint64
+	var basic, attack, errCount, streamTCP, streamUDP uint64
 	row := h.logger.Conn().QueryRow(context.Background(), query)
-	if err := row.Scan(&basic, &attack, &errCount); err != nil {
-		respondJSON(w, http.StatusOK, map[string]int64{"basic": 0, "attack": 0, "error": 0})
+	if err := row.Scan(&basic, &attack, &errCount, &streamTCP, &streamUDP); err != nil {
+		respondJSON(w, http.StatusOK, map[string]int64{"basic": 0, "attack": 0, "error": 0, "stream_tcp": 0, "stream_udp": 0})
 		return
 	}
 
 	respondJSON(w, http.StatusOK, map[string]uint64{
-		"basic":  basic,
-		"attack": attack,
-		"error":  errCount,
+		"basic":      basic,
+		"attack":     attack,
+		"error":      errCount,
+		"stream_tcp": streamTCP,
+		"stream_udp": streamUDP,
 	})
 }

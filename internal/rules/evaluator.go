@@ -95,7 +95,7 @@ func (e *Evaluator) evaluateCondition(node *Node, ctx *pipeline.Context) (bool, 
 	}
 
 	result, err := opDef.Evaluator(fieldValue, ruleValue)
-	
+
 	// Log result for boolean fields
 	if fieldDef.Type == FieldTypeBool {
 		e.appConfig.LogDebug("[RULES] Evaluation result for %s: %v", node.Field, result)
@@ -127,7 +127,7 @@ func (e *Evaluator) evaluateRegex(node *Node, fieldValue interface{}) (bool, err
 		e.regexCacheOrder = append(e.regexCacheOrder, pattern)
 		e.regexCacheMu.Unlock()
 	}
-fv := toString(fieldValue)
+	fv := toString(fieldValue)
 	matched := re.MatchString(fv)
 
 	if node.Operator == "not_regex" {
@@ -143,10 +143,10 @@ func (e *Evaluator) parseValue(value interface{}, fieldType FieldType) interface
 			return b
 		}
 	}
-	
+
 	// Convert to string for parsing
 	valueStr := toString(value)
-	
+
 	switch fieldType {
 	case FieldTypeInt:
 		return toInt(valueStr)

@@ -27,12 +27,10 @@ func (m *Manager) Get(domain string) (*model.AppConfig, error) {
 		return cached.(*model.AppConfig), nil
 	}
 
-
 	config, err := m.pg.GetAppConfig(domain)
 	if err != nil {
 		return nil, err
 	}
-
 
 	m.cache.Set("config:"+domain, config, m.ttl)
 

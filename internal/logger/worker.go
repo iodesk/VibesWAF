@@ -7,6 +7,7 @@ import (
 
 	"github.com/ClickHouse/clickhouse-go/v2"
 	"github.com/ClickHouse/clickhouse-go/v2/lib/driver"
+	"github.com/google/uuid"
 	"github.com/iodesk/VibesWAF/internal/config"
 	"github.com/iodesk/VibesWAF/internal/migration"
 )
@@ -97,6 +98,20 @@ func (c *Clickhouse) reconnectIfNeeded() {
 	}
 }
 
+func eventID(value string) uuid.UUID {
+	if id, err := uuid.Parse(value); err == nil {
+		return id
+	}
+	return uuid.Must(uuid.NewV7())
+}
+
+const insertWafEvents = `INSERT INTO waf_events (
+		ts, event_id, ip, host, path, ua, action, reason, status,
+		latency, pipeline_latency, upstream_latency,
+		app_id, country, asn, asn_org, device_type, os, cache_hit, pipeline_trace, score,
+		local_latency
+	)`
+
 func (c *Clickhouse) flush(batch []LogEntry) {
 	c.mu.RLock()
 	if !c.connected || c.conn == nil {
@@ -110,11 +125,7 @@ func (c *Clickhouse) flush(batch []LogEntry) {
 	appCfg.LogDebug("[ClickHouse] Flushing batch of %d entries", len(batch))
 
 	ctx := context.Background()
-	b, err := conn.PrepareBatch(ctx, `INSERT INTO waf_events (
-		ts, ip, host, path, ua, action, reason, status,
-		latency, pipeline_latency, upstream_latency,
-		app_id, country, asn, asn_org, device_type, os, cache_hit, pipeline_trace
-	)`)
+	b, err := conn.PrepareBatch(ctx, insertWafEvents)
 	if err != nil {
 		appCfg.LogError("[ClickHouse] prepare batch error: %v", err)
 		c.markDisconnected()
@@ -124,6 +135,7 @@ func (c *Clickhouse) flush(batch []LogEntry) {
 	for _, entry := range batch {
 		err = b.Append(
 			entry.TS,
+			eventID(entry.EventID),
 			entry.IP,
 			entry.Host,
 			entry.Path,
@@ -142,6 +154,8 @@ func (c *Clickhouse) flush(batch []LogEntry) {
 			entry.OS,
 			entry.CacheHit,
 			entry.PipelineTrace,
+			logScore(entry.Score),
+			entry.LocalLatency,
 		)
 		if err != nil {
 			appCfg.LogError("[ClickHouse] append error: %v", err)
@@ -182,26 +196,11 @@ func (c *Clickhouse) Connect(host, database, user, password string) error {
 	return nil
 }
 
+const chMaxMemoryUsage = 536870912
+
 // open dials and pings a new ClickHouse connection. Does not touch c.conn.
 func (c *Clickhouse) open() (driver.Conn, error) {
-	conn, err := clickhouse.Open(&clickhouse.Options{
-		Addr: []string{c.host},
-		Auth: clickhouse.Auth{
-			Database: c.database,
-			Username: c.user,
-			Password: c.password,
-		},
-		Settings: clickhouse.Settings{
-			"max_execution_time": 60,
-		},
-		DialTimeout:     5 * time.Second,
-		MaxOpenConns:    10,
-		MaxIdleConns:    5,
-		ConnMaxLifetime: 10 * time.Minute,
-		Compression: &clickhouse.Compression{
-			Method: clickhouse.CompressionLZ4,
-		},
-	})
+	conn, err := clickhouse.Open(chOptions(c.host, c.database, c.user, c.password))
 
 	if err != nil {
 		return nil, fmt.Errorf("clickhouse connect error: %w", err)
@@ -213,6 +212,28 @@ func (c *Clickhouse) open() (driver.Conn, error) {
 	}
 
 	return conn, nil
+}
+
+func chOptions(host, database, user, password string) *clickhouse.Options {
+	return &clickhouse.Options{
+		Addr: []string{host},
+		Auth: clickhouse.Auth{
+			Database: database,
+			Username: user,
+			Password: password,
+		},
+		Settings: clickhouse.Settings{
+			"max_execution_time": 60,
+			"max_memory_usage":   chMaxMemoryUsage,
+		},
+		DialTimeout:     5 * time.Second,
+		MaxOpenConns:    10,
+		MaxIdleConns:    5,
+		ConnMaxLifetime: 10 * time.Minute,
+		Compression: &clickhouse.Compression{
+			Method: clickhouse.CompressionLZ4,
+		},
+	}
 }
 
 func (c *Clickhouse) Close() error {

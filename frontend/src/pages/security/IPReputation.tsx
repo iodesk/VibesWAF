@@ -278,7 +278,7 @@ export default function IPReputation() {
             </p>
             <div className="space-y-3">
               <div className="space-y-1.5">
-                <Label className="text-xs">Datacenter IP Score</Label>
+                <Label className="">Datacenter IP Score</Label>
                 <Input
                   type="number"
                   min={0}
@@ -288,7 +288,7 @@ export default function IPReputation() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs">Cloud Provider ASN Score</Label>
+                <Label className="">Cloud Provider ASN Score</Label>
                 <Input
                   type="number"
                   min={0}
@@ -341,7 +341,7 @@ export default function IPReputation() {
             </p>
             <div className="space-y-3">
               <div className="space-y-1.5">
-                <Label className="text-xs">Bad IP/CIDR Score</Label>
+                <Label className="">Bad IP/CIDR Score</Label>
                 <Input
                   type="number"
                   min={0}
@@ -351,7 +351,7 @@ export default function IPReputation() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs">Bad ASN Score</Label>
+                <Label className="">Bad ASN Score</Label>
                 <Input
                   type="number"
                   min={0}
@@ -432,7 +432,7 @@ export default function IPReputation() {
               <Button
                 variant={typeFilter === null ? 'default' : 'outline'}
                 size="sm"
-                className="h-7 text-[11px] px-2.5"
+                className="h-7 text-xs px-2.5"
                 onClick={() => { setTypeFilter(null); setCategoryFilter(null); setCurrentPage(1) }}
               >
                 All ({(entries?.length ?? 0)})
@@ -440,7 +440,7 @@ export default function IPReputation() {
               <Button
                 variant={typeFilter === 'ip' ? 'default' : 'outline'}
                 size="sm"
-                className="h-7 text-[11px] px-2.5"
+                className="h-7 text-xs px-2.5"
                 onClick={() => { setTypeFilter('ip'); setCurrentPage(1) }}
               >
                 IP/CIDR ({counts.ip})
@@ -448,7 +448,7 @@ export default function IPReputation() {
               <Button
                 variant={typeFilter === 'asn' ? 'default' : 'outline'}
                 size="sm"
-                className="h-7 text-[11px] px-2.5"
+                className="h-7 text-xs px-2.5"
                 onClick={() => { setTypeFilter('asn'); setCurrentPage(1) }}
               >
                 ASN ({counts.asn})
@@ -462,7 +462,7 @@ export default function IPReputation() {
                     key={cat}
                     variant={categoryFilter === cat ? 'default' : 'outline'}
                     size="sm"
-                    className="h-7 text-[11px] px-2.5"
+                    className="h-7 text-xs px-2.5"
                     onClick={() => { setCategoryFilter(categoryFilter === cat ? null : cat); setCurrentPage(1) }}
                   >
                     {cat === 'vpn_proxy' ? 'VPN/Proxy' : cat.charAt(0).toUpperCase() + cat.slice(1)}
@@ -478,7 +478,7 @@ export default function IPReputation() {
             <Table>
               <TableHeader className="bg-muted/50">
                 <TableRow className="hover:bg-transparent border-border/50">
-                  <TableHead className="text-xs font-bold text-muted-foreground py-4 px-4 w-[40px]">
+                  <TableHead className="text-xs font-semibold text-muted-foreground py-4 px-4 w-10">
                     <input
                       type="checkbox"
                       className="rounded border-border"
@@ -486,13 +486,13 @@ export default function IPReputation() {
                       onChange={toggleSelectAll}
                     />
                   </TableHead>
-                  <TableHead className="text-xs font-bold text-muted-foreground py-4 px-6 w-[80px]">Type</TableHead>
-                  <TableHead className="text-xs font-bold text-muted-foreground py-4 px-6">Value</TableHead>
-                  <TableHead className="text-xs font-bold text-muted-foreground py-4 px-6 w-[90px]">Category</TableHead>
-                  <TableHead className="text-xs font-bold text-muted-foreground py-4 px-6 w-[70px]">Score</TableHead>
-                  <TableHead className="text-xs font-bold text-muted-foreground py-4 px-6">Description</TableHead>
-                  <TableHead className="text-xs font-bold text-muted-foreground py-4 px-6 w-[70px]">Status</TableHead>
-                  <TableHead className="text-xs font-bold text-muted-foreground py-4 px-6 w-[80px] text-right">Actions</TableHead>
+                  <TableHead className="text-xs font-semibold text-muted-foreground py-4 px-6 w-20">Type</TableHead>
+                  <TableHead className="text-xs font-semibold text-muted-foreground py-4 px-6">Value</TableHead>
+                  <TableHead className="text-xs font-semibold text-muted-foreground py-4 px-6 w-22.5">Category</TableHead>
+                  <TableHead className="text-xs font-semibold text-muted-foreground py-4 px-6 w-17.5">Score</TableHead>
+                  <TableHead className="text-xs font-semibold text-muted-foreground py-4 px-6">Description</TableHead>
+                  <TableHead className="text-xs font-semibold text-muted-foreground py-4 px-6 w-17.5">Status</TableHead>
+                  <TableHead className="text-xs font-semibold text-muted-foreground py-4 px-6 w-20 text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -514,26 +514,26 @@ export default function IPReputation() {
                         />
                       </TableCell>
                       <TableCell className="py-4 px-6">
-                        <Badge variant={entry.entry_type === 'ip' ? 'default' : 'secondary'} className="text-[10px]">
+                        <Badge variant={entry.entry_type === 'ip' ? 'default' : 'secondary'} className="">
                           {entry.entry_type === 'ip' ? 'IP/CIDR' : 'ASN'}
                         </Badge>
                       </TableCell>
                       <TableCell className="py-4 px-6 text-xs font-mono">{entry.value}</TableCell>
                       <TableCell className="py-4 px-6">
                         {entry.category ? (
-                          <Badge variant="outline" className="text-[10px]">
+                          <Badge variant="outline" className="">
                             {entry.category === 'vpn_proxy' ? 'VPN/Proxy' : entry.category.charAt(0).toUpperCase() + entry.category.slice(1)}
                           </Badge>
                         ) : (
-                          <span className="text-[10px] text-muted-foreground">—</span>
+                          <span className="text-sm text-muted-foreground">—</span>
                         )}
                       </TableCell>
-                      <TableCell className="py-4 px-6 text-xs font-bold">+{entry.score}</TableCell>
-                      <TableCell className="py-4 px-6 text-xs text-muted-foreground truncate max-w-[200px]">
+                      <TableCell className="py-4 px-6 text-xs font-medium">+{entry.score}</TableCell>
+                      <TableCell className="py-4 px-6 text-xs text-muted-foreground truncate max-w-50">
                         {entry.description || '—'}
                       </TableCell>
                       <TableCell className="py-4 px-6">
-                        <Badge variant={entry.enabled ? 'default' : 'outline'} className="text-[10px]">
+                        <Badge variant={entry.enabled ? 'default' : 'outline'} className="">
                           {entry.enabled ? 'Active' : 'Disabled'}
                         </Badge>
                       </TableCell>
@@ -557,12 +557,12 @@ export default function IPReputation() {
           {/* Pagination */}
           <div className="flex items-center justify-between px-6 py-3 border-t border-border/50">
             <div className="flex items-center gap-3">
-              <span className="text-[11px] text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {filteredEntries.length} entries
               </span>
               {selectedIds.size > 0 && selectedIds.size < filteredEntries.length && (
                 <button
-                  className="text-[11px] text-primary hover:underline"
+                  className="text-xs text-primary hover:underline"
                   onClick={() => setSelectedIds(new Set(filteredEntries.map(e => e.id)))}
                 >
                   Select all {filteredEntries.length}
@@ -571,7 +571,7 @@ export default function IPReputation() {
             </div>
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-1.5">
-                <span className="text-[11px] text-muted-foreground">Rows</span>
+                <span className="text-xs text-muted-foreground">Rows</span>
                 <select
                   className="h-7 text-xs bg-background border border-border rounded-md px-1.5 text-foreground"
                   value={itemsPerPage}
@@ -595,7 +595,7 @@ export default function IPReputation() {
                     <ChevronLeft className="w-3.5 h-3.5" />
                   </Button>
                   <div className="flex items-center gap-1 px-3 h-7 bg-background border border-border rounded-md">
-                    <span className="text-xs font-bold text-foreground">{currentPage}</span>
+                    <span className="text-xs font-medium text-foreground">{currentPage}</span>
                     <span className="text-xs text-muted-foreground/50">/</span>
                     <span className="text-xs text-muted-foreground">{totalPages}</span>
                   </div>
@@ -623,7 +623,7 @@ export default function IPReputation() {
           </DialogHeader>
           <div className="space-y-4 px-6 py-5">
             <div className="space-y-1.5">
-              <Label className="text-xs">Type</Label>
+              <Label className="">Type</Label>
               <div className="flex gap-2">
                 <Button
                   type="button"
@@ -644,7 +644,7 @@ export default function IPReputation() {
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">
+              <Label className="">
                 {formType === 'ip' ? 'IP Address or CIDR' : 'ASN Number'}
                 {!editingEntry && <span className="text-muted-foreground ml-1">(one per line)</span>}
               </Label>
@@ -665,7 +665,7 @@ export default function IPReputation() {
                   className="font-mono text-xs"
                 />
               )}
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 {editingEntry
                   ? (formType === 'ip'
                     ? 'Single IP (10.0.0.1) or CIDR range (192.168.0.0/16)'
@@ -676,7 +676,7 @@ export default function IPReputation() {
               </p>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Category</Label>
+              <Label className="">Category</Label>
               <select
                 className="w-full h-9 text-xs bg-background border border-border rounded-md px-3 text-foreground"
                 value={formCategory}
@@ -689,12 +689,12 @@ export default function IPReputation() {
                 <option value="good">Good</option>
                 <option value="bad">Bad</option>
               </select>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Optional label for organization. Does not affect scoring.
               </p>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Score (1-100)</Label>
+              <Label className="">Score (1-100)</Label>
               <Input
                 type="number"
                 min={1}
@@ -702,12 +702,12 @@ export default function IPReputation() {
                 value={formScore}
                 onChange={e => setFormScore(Number(e.target.value))}
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 Score contribution to risk assessment. Higher = more suspicious.
               </p>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-xs">Description</Label>
+              <Label className="">Description</Label>
               <Input
                 placeholder={formAutoDetect && !editingEntry ? 'Auto-detected from MaxMind' : 'Optional description'}
                 value={formDescription}
@@ -724,7 +724,7 @@ export default function IPReputation() {
                     if (checked) setFormDescription('')
                   }}
                 />
-                <Label className="text-xs">Auto-detect provider (MaxMind)</Label>
+                <Label className="">Auto-detect provider (MaxMind)</Label>
               </div>
             )}
             <div className="flex items-center gap-2">
@@ -732,7 +732,7 @@ export default function IPReputation() {
                 checked={formEnabled}
                 onCheckedChange={checked => setFormEnabled(checked)}
               />
-              <Label className="text-xs">Enabled</Label>
+              <Label className="">Enabled</Label>
             </div>
           </div>
           <DialogFooter className="px-6 py-4 bg-muted/30 border-t border-border">
@@ -755,7 +755,7 @@ export default function IPReputation() {
           </DialogHeader>
           <div className="space-y-4 px-6 py-5">
             <div className="space-y-1.5">
-              <Label className="text-xs">New Score (1-100)</Label>
+              <Label className="">New Score (1-100)</Label>
               <Input
                 type="number"
                 min={1}
@@ -763,7 +763,7 @@ export default function IPReputation() {
                 value={bulkScoreValue}
                 onChange={e => setBulkScoreValue(Number(e.target.value))}
               />
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-xs text-muted-foreground">
                 All selected entries will be updated to this score.
               </p>
             </div>

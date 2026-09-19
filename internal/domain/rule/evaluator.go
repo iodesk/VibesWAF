@@ -7,8 +7,6 @@ import (
 	"sync"
 )
 
-
-
 type RequestContext interface {
 	GetClientIP() string
 	GetHost() string
@@ -23,19 +21,16 @@ type RequestContext interface {
 	GetMetadata() map[string]interface{}
 }
 
-
 type Evaluator struct {
 	regexCache   map[string]*regexp.Regexp
 	regexCacheMu sync.RWMutex
 }
-
 
 func NewEvaluator() *Evaluator {
 	return &Evaluator{
 		regexCache: make(map[string]*regexp.Regexp),
 	}
 }
-
 
 func (e *Evaluator) Evaluate(node *Node, ctx RequestContext) (bool, error) {
 	if node == nil {
@@ -53,7 +48,6 @@ func (e *Evaluator) Evaluate(node *Node, ctx RequestContext) (bool, error) {
 		return false, fmt.Errorf("unknown node type: %v", node.Type)
 	}
 }
-
 
 func (e *Evaluator) evaluateLogical(node *Node, ctx RequestContext) (bool, error) {
 	switch strings.ToUpper(node.Operator) {
@@ -86,11 +80,9 @@ func (e *Evaluator) evaluateLogical(node *Node, ctx RequestContext) (bool, error
 	}
 }
 
-
 func (e *Evaluator) evaluateComparison(node *Node, ctx RequestContext) (bool, error) {
 
 	fieldValue := e.extractField(node.Field, ctx)
-
 
 	switch node.Operator {
 	case "eq":
@@ -130,7 +122,6 @@ func (e *Evaluator) evaluateComparison(node *Node, ctx RequestContext) (bool, er
 		return false, fmt.Errorf("unknown operator: %s", node.Operator)
 	}
 }
-
 
 func (e *Evaluator) extractField(field string, ctx RequestContext) interface{} {
 	switch field {
@@ -194,15 +185,12 @@ func (e *Evaluator) extractField(field string, ctx RequestContext) interface{} {
 	}
 }
 
-
-
 func (e *Evaluator) evalEquals(fieldValue, ruleValue interface{}) bool {
 	return toString(fieldValue) == toString(ruleValue)
 }
 
 func (e *Evaluator) evalIn(fieldValue, ruleValue interface{}) bool {
 	fv := toString(fieldValue)
-	
 
 	if values, ok := ruleValue.([]interface{}); ok {
 		for _, v := range values {
@@ -212,7 +200,6 @@ func (e *Evaluator) evalIn(fieldValue, ruleValue interface{}) bool {
 		}
 		return false
 	}
-	
 
 	rv := toString(ruleValue)
 	values := strings.Split(rv, ",")
@@ -246,7 +233,6 @@ func (e *Evaluator) evalSuffix(fieldValue, ruleValue interface{}) bool {
 func (e *Evaluator) evalRegex(fieldValue, ruleValue interface{}) (bool, error) {
 	fv := toString(fieldValue)
 	pattern := toString(ruleValue)
-
 
 	e.regexCacheMu.RLock()
 	re, cached := e.regexCache[pattern]
@@ -295,8 +281,6 @@ func (e *Evaluator) evalExists(fieldValue interface{}) bool {
 	fv := toString(fieldValue)
 	return fv != ""
 }
-
-
 
 func toString(v interface{}) string {
 	switch val := v.(type) {

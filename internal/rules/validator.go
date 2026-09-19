@@ -6,12 +6,10 @@ import (
 	"strings"
 )
 
-
 type Validator struct {
 	fields    map[string]FieldDef
 	operators map[string]OperatorDef
 }
-
 
 func NewValidator() *Validator {
 	return &Validator{
@@ -19,7 +17,6 @@ func NewValidator() *Validator {
 		operators: OperatorRegistry,
 	}
 }
-
 
 func (v *Validator) Validate(node *Node) error {
 	if node == nil {
@@ -41,7 +38,6 @@ func (v *Validator) Validate(node *Node) error {
 	}
 }
 
-
 func (v *Validator) validateCondition(node *Node) error {
 
 	fieldDef, exists := v.fields[node.Field]
@@ -49,29 +45,24 @@ func (v *Validator) validateCondition(node *Node) error {
 		return fmt.Errorf("unknown field: %s", node.Field)
 	}
 
-
 	opDef, exists := v.operators[node.Operator]
 	if !exists {
 		return fmt.Errorf("unknown operator: %s", node.Operator)
 	}
 
-
 	if !v.isOperatorAllowed(fieldDef, node.Operator) {
-		return fmt.Errorf("operator '%s' not allowed for field '%s' (type: %v)", 
+		return fmt.Errorf("operator '%s' not allowed for field '%s' (type: %v)",
 			node.Operator, node.Field, fieldDef.Type)
 	}
 
-
 	if !v.isOperatorValidForType(opDef, fieldDef.Type) {
-		return fmt.Errorf("operator '%s' not valid for field type %v", 
+		return fmt.Errorf("operator '%s' not valid for field type %v",
 			node.Operator, fieldDef.Type)
 	}
-
 
 	if err := v.validateValue(node, fieldDef); err != nil {
 		return err
 	}
-
 
 	if node.Operator == "regex" || node.Operator == "not_regex" {
 		if err := v.validateRegex(node.Value); err != nil {
@@ -82,7 +73,6 @@ func (v *Validator) validateCondition(node *Node) error {
 	return nil
 }
 
-
 func (v *Validator) isOperatorAllowed(fieldDef FieldDef, operator string) bool {
 	for _, allowed := range fieldDef.AllowedOps {
 		if allowed == operator {
@@ -91,7 +81,6 @@ func (v *Validator) isOperatorAllowed(fieldDef FieldDef, operator string) bool {
 	}
 	return false
 }
-
 
 func (v *Validator) isOperatorValidForType(opDef OperatorDef, fieldType FieldType) bool {
 	for _, validType := range opDef.ValidTypes {
@@ -102,13 +91,11 @@ func (v *Validator) isOperatorValidForType(opDef OperatorDef, fieldType FieldTyp
 	return false
 }
 
-
 func (v *Validator) validateValue(node *Node, fieldDef FieldDef) error {
 
 	if node.Operator == "exists" || node.Operator == "not_exists" {
 		return nil
 	}
-
 
 	if node.Value == "" && fieldDef.Type == FieldTypeString {
 		return nil
@@ -148,7 +135,6 @@ func (v *Validator) validateValue(node *Node, fieldDef FieldDef) error {
 
 	case FieldTypeString:
 
-
 		if (node.Operator == "in" || node.Operator == "not_in") && strings.HasPrefix(node.Value, "[") {
 			return v.validateStringArray(node.Value)
 		}
@@ -157,13 +143,11 @@ func (v *Validator) validateValue(node *Node, fieldDef FieldDef) error {
 	return nil
 }
 
-
 func (v *Validator) validateRegex(pattern string) error {
 
 	if len(pattern) > 500 {
 		return fmt.Errorf("regex pattern too long (max 500 characters)")
 	}
-
 
 	dangerousPatterns := []string{
 		`(a+)+`,
@@ -179,7 +163,6 @@ func (v *Validator) validateRegex(pattern string) error {
 		}
 	}
 
-
 	_, err := regexp.Compile(pattern)
 	if err != nil {
 		return fmt.Errorf("invalid regex syntax: %w", err)
@@ -187,7 +170,6 @@ func (v *Validator) validateRegex(pattern string) error {
 
 	return nil
 }
-
 
 func (v *Validator) validateIntArray(value string) error {
 
@@ -205,7 +187,6 @@ func (v *Validator) validateIntArray(value string) error {
 	return nil
 }
 
-
 func (v *Validator) validateIPArray(value string) error {
 
 	value = strings.Trim(value, "[]")
@@ -222,7 +203,6 @@ func (v *Validator) validateIPArray(value string) error {
 	return nil
 }
 
-
 func (v *Validator) validateStringArray(value string) error {
 
 	if !strings.HasPrefix(value, "[") || !strings.HasSuffix(value, "]") {
@@ -230,8 +210,6 @@ func (v *Validator) validateStringArray(value string) error {
 	}
 	return nil
 }
-
-
 
 func isNumeric(s string) bool {
 	for _, c := range s {

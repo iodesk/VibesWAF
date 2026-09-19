@@ -214,7 +214,71 @@ func (s *AppService) GetAppByDomain(domain string) (*app.App, error) {
 }
 
 func (s *AppService) ListApps() ([]*app.App, error) {
-	return s.repo.ListAll()
+	apps, err := s.repo.ListAll()
+	if err != nil {
+		return nil, err
+	}
+
+	snap := s.getSnapshot()
+	if snap == nil {
+		return apps, nil
+	}
+	for _, a := range apps {
+		live, ok := snap.byID[a.ID]
+		if !ok {
+			continue
+		}
+		applyLiveHealth(live.Config.Upstreams, a.Config.Upstreams)
+	}
+	return apps, nil
+}
+
+func applyLiveHealth(live, listed []app.Upstream) {
+	for i := range listed {
+		if i >= len(live) {
+			return
+		}
+		if live[i].Addr() != listed[i].Addr() {
+			continue
+		}
+		listed[i].Healthy = live[i].Healthy
+	}
+}
+
+func (s *AppService) SetEnabled(appID string, enabled bool) error {
+	if err := s.repo.SetEnabled(appID, enabled); err != nil {
+		return err
+	}
+
+	s.reloadSnapshot()
+
+	a, err := s.GetApp(appID)
+	if err != nil {
+		return err
+	}
+
+	cfg := config.GetAppConfig()
+	if enabled {
+		cfg.LogInfo("[AppService] Enabled app: %s", appID)
+	} else {
+		cfg.LogInfo("[AppService] Disabled app: %s", appID)
+	}
+
+	if a.IsStream() {
+		s.streamProxy.StopForApp(a.ID)
+		if enabled {
+			s.setupStream(a)
+		}
+		return nil
+	}
+
+	if enabled {
+		s.healthChecker.Start(a)
+	} else {
+		s.healthChecker.Stop(a.ID)
+	}
+
+	return nil
 }
 
 func (s *AppService) ToggleUnderAttackMode(appID string, enabled bool) error {

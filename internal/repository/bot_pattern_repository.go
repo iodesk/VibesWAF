@@ -8,16 +8,13 @@ import (
 	"github.com/iodesk/VibesWAF/internal/model"
 )
 
-
 type BotPatternRepository struct {
 	db *sql.DB
 }
 
-
 func NewBotPatternRepository(db *sql.DB) *BotPatternRepository {
 	return &BotPatternRepository{db: db}
 }
-
 
 func (r *BotPatternRepository) GetAllPatterns() ([]model.BotPattern, error) {
 	query := `
@@ -49,7 +46,6 @@ func (r *BotPatternRepository) GetAllPatterns() ([]model.BotPattern, error) {
 	return patterns, rows.Err()
 }
 
-
 func (r *BotPatternRepository) GetPatternsByType(patternType string) ([]model.BotPattern, error) {
 	query := `
 		SELECT id, pattern_type, pattern, score, verify_ip, enabled, description, created_at, updated_at
@@ -80,7 +76,6 @@ func (r *BotPatternRepository) GetPatternsByType(patternType string) ([]model.Bo
 	return patterns, rows.Err()
 }
 
-
 func (r *BotPatternRepository) GetWhitelist() ([]model.BotWhitelist, error) {
 	query := `
 		SELECT id, ip_range, description, created_at
@@ -108,7 +103,6 @@ func (r *BotPatternRepository) GetWhitelist() ([]model.BotWhitelist, error) {
 	return whitelist, rows.Err()
 }
 
-
 func (r *BotPatternRepository) AddPattern(pattern *model.BotPattern) error {
 	query := `
 		INSERT INTO bot_patterns (pattern_type, pattern, score, verify_ip, enabled, description)
@@ -122,7 +116,6 @@ func (r *BotPatternRepository) AddPattern(pattern *model.BotPattern) error {
 		pattern.VerifyIP, pattern.Enabled, pattern.Description,
 	).Scan(&pattern.ID, &pattern.CreatedAt, &pattern.UpdatedAt)
 }
-
 
 func (r *BotPatternRepository) UpdatePattern(pattern *model.BotPattern) error {
 	query := `
@@ -139,7 +132,6 @@ func (r *BotPatternRepository) UpdatePattern(pattern *model.BotPattern) error {
 	)
 	return err
 }
-
 
 func (r *BotPatternRepository) DeletePattern(id int) error {
 	query := `DELETE FROM bot_patterns WHERE id = $1`
@@ -252,7 +244,6 @@ func (r *BotPatternRepository) BulkUpdatePatterns(ids []int, patternType string,
 	return n, nil
 }
 
-
 func (r *BotPatternRepository) AddWhitelist(whitelist *model.BotWhitelist) error {
 	query := `
 		INSERT INTO bot_whitelist (ip_range, description)
@@ -263,7 +254,6 @@ func (r *BotPatternRepository) AddWhitelist(whitelist *model.BotWhitelist) error
 	return r.db.QueryRow(query, whitelist.IPRange, whitelist.Description).
 		Scan(&whitelist.ID, &whitelist.CreatedAt)
 }
-
 
 func (r *BotPatternRepository) DeleteWhitelist(id int) error {
 	query := `DELETE FROM bot_whitelist WHERE id = $1`

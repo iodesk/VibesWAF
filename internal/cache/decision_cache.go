@@ -11,9 +11,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/redis/go-redis/v9"
 	"github.com/iodesk/VibesWAF/internal/config"
 	"github.com/iodesk/VibesWAF/internal/pipeline"
+	"github.com/redis/go-redis/v9"
 )
 
 const (

@@ -10,11 +10,9 @@ import (
 	"github.com/iodesk/VibesWAF/internal/logger"
 )
 
-
 type LogHandler struct {
 	logger *logger.Clickhouse
 }
-
 
 func NewLogHandler(logger *logger.Clickhouse) *LogHandler {
 	return &LogHandler{
@@ -22,20 +20,14 @@ func NewLogHandler(logger *logger.Clickhouse) *LogHandler {
 	}
 }
 
-
 func (h *LogHandler) ListLogs(w http.ResponseWriter, r *http.Request) {
 	if h.logger == nil || h.logger.Conn() == nil {
 		respondError(w, http.StatusServiceUnavailable, "ClickHouse not available")
 		return
 	}
 
-	limitStr := r.URL.Query().Get("limit")
-	limit := 100
-	if limitStr != "" {
-		if l, err := strconv.Atoi(limitStr); err == nil && l > 0 && l <= 10000 {
-			limit = l
-		}
-	}
+	limit := parseLogBatchLimit(r.URL.Query().Get("limit"))
+	cursorRaw := r.URL.Query().Get("cursor")
 
 	action := r.URL.Query().Get("action")
 	appID := r.URL.Query().Get("app_id")
@@ -51,15 +43,7 @@ func (h *LogHandler) ListLogs(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	offsetStr := r.URL.Query().Get("offset")
-	offset := 0
-	if offsetStr != "" {
-		if o, err := strconv.Atoi(offsetStr); err == nil && o >= 0 && o <= 10000 {
-			offset = o
-		}
-	}
-
-	query := "SELECT ts, ip, host, path, ua, action, reason, status, latency, pipeline_latency, upstream_latency, app_id, country, asn, asn_org, device_type, os, pipeline_trace FROM waf_events WHERE 1=1"
+	query := "SELECT ts, event_id, ip, host, path, ua, action, reason, status, latency, pipeline_latency, upstream_latency, local_latency, app_id, country, asn, asn_org, device_type, os, pipeline_trace FROM waf_events WHERE 1=1"
 	args := []interface{}{}
 
 	if days > 0 {
@@ -92,9 +76,19 @@ func (h *LogHandler) ListLogs(w http.ResponseWriter, r *http.Request) {
 		args = append(args, s, s, s, s, s, s, s, s)
 	}
 
-	query += " ORDER BY ts DESC LIMIT " + strconv.Itoa(limit) + " OFFSET " + strconv.Itoa(offset)
+	if cursorRaw != "" {
+		cursor, err := decodeLogCursor(cursorRaw)
+		if err != nil {
+			respondError(w, http.StatusBadRequest, "Invalid cursor")
+			return
+		}
+		predicate, cursorArgs := buildLogCursorPredicate(cursor)
+		query += predicate
+		args = append(args, cursorArgs...)
+	}
+	query += " ORDER BY ts DESC, event_id DESC LIMIT " + strconv.Itoa(limit+1)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
 
 	rows, err := h.logger.Conn().Query(ctx, query, args...)
@@ -107,15 +101,16 @@ func (h *LogHandler) ListLogs(w http.ResponseWriter, r *http.Request) {
 	logs := make([]map[string]interface{}, 0)
 	for rows.Next() {
 		var ts time.Time
-		var ip, host, path, ua, action, reason, appID, country, asnOrg, deviceType, os, pipelineTrace string
+		var eventID, ip, host, path, ua, action, reason, appID, country, asnOrg, deviceType, os, pipelineTrace string
 		var status uint16
-		var latency, pipelineLatency, upstreamLatency, asn uint32
+		var latency, pipelineLatency, upstreamLatency, localLatency, asn uint32
 
-		if err := rows.Scan(&ts, &ip, &host, &path, &ua, &action, &reason, &status, &latency, &pipelineLatency, &upstreamLatency, &appID, &country, &asn, &asnOrg, &deviceType, &os, &pipelineTrace); err != nil {
+		if err := rows.Scan(&ts, &eventID, &ip, &host, &path, &ua, &action, &reason, &status, &latency, &pipelineLatency, &upstreamLatency, &localLatency, &appID, &country, &asn, &asnOrg, &deviceType, &os, &pipelineTrace); err != nil {
 			continue
 		}
 
 		logs = append(logs, map[string]interface{}{
+			"event_id":         eventID,
 			"ts":               ts.Format(time.RFC3339),
 			"ip":               ip,
 			"host":             host,
@@ -127,6 +122,7 @@ func (h *LogHandler) ListLogs(w http.ResponseWriter, r *http.Request) {
 			"latency":          latency,
 			"pipeline_latency": pipelineLatency,
 			"upstream_latency": upstreamLatency,
+			"local_latency":    localLatency,
 			"app_id":           appID,
 			"country":          country,
 			"asn":              asn,
@@ -137,43 +133,18 @@ func (h *LogHandler) ListLogs(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	// Only run COUNT query when pagination is actually needed (offset > 0 or result is full)
-	var totalCount uint64
-	needsCount := offset > 0 || len(logs) >= limit
-
-	if needsCount {
-		countQuery := "SELECT COUNT(*) FROM waf_events WHERE 1=1"
-		countArgs := []interface{}{}
-
-		if days > 0 {
-			countQuery += " AND ts >= now() - toIntervalDay(" + strconv.Itoa(days) + ")"
-		}
-		if action != "" {
-			countQuery += " AND action = ?"
-			countArgs = append(countArgs, action)
-		}
-		if appID != "" {
-			countQuery += " AND app_id = ?"
-			countArgs = append(countArgs, appID)
-		}
-		if reasonLike != "" {
-			countQuery += " AND reason LIKE ?"
-			countArgs = append(countArgs, "%"+reasonLike+"%")
-		}
-		if search != "" {
-			s := "%" + strings.ToLower(search) + "%"
-			countQuery += " AND (ip LIKE ? OR lower(host) LIKE ? OR lower(path) LIKE ? OR lower(ua) LIKE ? OR lower(reason) LIKE ? OR lower(country) LIKE ? OR lower(app_id) LIKE ? OR lower(asn_org) LIKE ?)"
-			countArgs = append(countArgs, s, s, s, s, s, s, s, s)
-		}
-
-		_ = h.logger.Conn().QueryRow(ctx, countQuery, countArgs...).Scan(&totalCount)
-	} else {
-		totalCount = uint64(len(logs))
+	logs, hasMore := trimLogBatch(logs, limit)
+	nextCursor := ""
+	if hasMore && len(logs) > 0 {
+		last := logs[len(logs)-1]
+		lastTS, _ := time.Parse(time.RFC3339, last["ts"].(string))
+		nextCursor = encodeLogCursor(logCursor{TS: lastTS, ID: last["event_id"].(string)})
 	}
-
 	response := map[string]interface{}{
-		"data":  logs,
-		"total": totalCount,
+		"data":        logs,
+		"has_more":    hasMore,
+		"next_cursor": nextCursor,
 	}
+
 	respondJSON(w, http.StatusOK, response)
 }

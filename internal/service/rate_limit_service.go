@@ -101,28 +101,32 @@ func (s *RateLimitService) Stop() {
 
 // Allow returns (allowed bool, action string).
 func (s *RateLimitService) Allow(appID, clientIP, userAgent string) (bool, string) {
-	globalCfg := s.getState().cfg
-	basic := globalCfg.Basic
+	return s.AllowProfile(s.getState().cfg.Basic, "", appID, clientIP, userAgent)
+}
 
-	if !basic.Enabled || basic.Count <= 0 || basic.Duration <= 0 {
-		appcfg.GetAppConfig().LogDebug("[RATE_LIMIT_SVC] Disabled for app=%s", appID)
+// AllowProfile applies an explicit profile against its own bucket namespace.
+func (s *RateLimitService) AllowProfile(profile model.RateLimitProfile, keyPrefix, appID, clientIP, userAgent string) (bool, string) {
+	if !profile.Enabled || profile.Count <= 0 || profile.Duration <= 0 {
+		appcfg.GetAppConfig().LogDebug("[RATE_LIMIT_SVC] Disabled for app=%s prefix=%s", appID, keyPrefix)
 		return true, ""
 	}
 
-	refillRate := float64(basic.Count) / float64(max(basic.Duration, 1))
+	refillRate := float64(profile.Count) / float64(max(profile.Duration, 1))
 	key := ratelimit.GenerateKey(clientIP, userAgent)
-	bucketKey := appID + ":" + key
+	bucketKey := keyPrefix + appID + ":" + key
 
 	st := s.getState()
-	allowed := st.limiter.Allow(bucketKey, basic.Count, refillRate)
+	allowed := st.limiter.Allow(bucketKey, profile.Count, refillRate)
 
 	if !allowed {
-		appcfg.GetAppConfig().LogInfo("[RATE_LIMIT] blocked app=%s ip=%s (limit: %d req/%ds action=%s)",
-			appID, clientIP, basic.Count, basic.Duration, basic.Action)
-		atomic.AddInt64(&s.hitsBasic, 1)
+		appcfg.GetAppConfig().LogInfo("[RATE_LIMIT] blocked app=%s ip=%s prefix=%s (limit: %d req/%ds action=%s)",
+			appID, clientIP, keyPrefix, profile.Count, profile.Duration, profile.Action)
+		if keyPrefix == "" {
+			atomic.AddInt64(&s.hitsBasic, 1)
+		}
 	}
 
-	return allowed, basic.Action
+	return allowed, profile.Action
 }
 
 // InvalidateCache stops the current limiter and creates a fresh one.

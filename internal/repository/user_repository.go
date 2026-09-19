@@ -6,16 +6,13 @@ import (
 	"github.com/iodesk/VibesWAF/internal/model"
 )
 
-
 type UserRepository struct {
 	db *sql.DB
 }
 
-
 func NewUserRepository(db *sql.DB) *UserRepository {
 	return &UserRepository{db: db}
 }
-
 
 func (r *UserRepository) FindByID(id int) (*model.User, error) {
 	user := &model.User{}
@@ -71,7 +68,6 @@ func (r *UserRepository) FindByUsername(username string) (*model.User, error) {
 	return user, nil
 }
 
-
 func (r *UserRepository) FindByUsernameOrEmail(usernameOrEmail string) (*model.User, error) {
 	user := &model.User{}
 	query := `
@@ -99,7 +95,6 @@ func (r *UserRepository) FindByUsernameOrEmail(usernameOrEmail string) (*model.U
 	return user, nil
 }
 
-
 func (r *UserRepository) Create(user *model.User) error {
 	query := `
 		INSERT INTO users (username, password_hash, email, role, enabled)
@@ -116,7 +111,6 @@ func (r *UserRepository) Create(user *model.User) error {
 	).Scan(&user.ID, &user.CreatedAt, &user.UpdatedAt)
 }
 
-
 func (r *UserRepository) UpdatePassword(userID int, passwordHash string) error {
 	query := `
 		UPDATE users
@@ -126,7 +120,6 @@ func (r *UserRepository) UpdatePassword(userID int, passwordHash string) error {
 	_, err := r.db.Exec(query, passwordHash, userID)
 	return err
 }
-
 
 func (r *UserRepository) UpdateLastLogin(userID int) error {
 	query := `
@@ -138,14 +131,12 @@ func (r *UserRepository) UpdateLastLogin(userID int) error {
 	return err
 }
 
-
 func (r *UserRepository) Exists(username string) (bool, error) {
 	var exists bool
 	query := `SELECT EXISTS(SELECT 1 FROM users WHERE username = $1)`
 	err := r.db.QueryRow(query, username).Scan(&exists)
 	return exists, err
 }
-
 
 func (r *UserRepository) Count() (int, error) {
 	var count int

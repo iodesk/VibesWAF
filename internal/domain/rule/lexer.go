@@ -6,13 +6,11 @@ import (
 	"unicode"
 )
 
-
 type Lexer struct {
 	input  string
 	pos    int
 	tokens []Token
 }
-
 
 func NewLexer(input string) *Lexer {
 	return &Lexer{
@@ -21,7 +19,6 @@ func NewLexer(input string) *Lexer {
 		tokens: make([]Token, 0),
 	}
 }
-
 
 func (l *Lexer) Tokenize() ([]Token, error) {
 	for l.pos < len(l.input) {

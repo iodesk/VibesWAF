@@ -9,7 +9,7 @@ export function ThemeToggle() {
     <button
       onClick={toggleTheme}
       aria-label={`Switch to ${opposite} mode`}
-      className="flex items-center gap-2.5 w-full px-3 py-2 text-xs rounded transition-colors text-[hsl(var(--color-sidebar-foreground))] sidebar-hover hover:text-[hsl(var(--color-sidebar-text))]"
+      className="flex items-center gap-2.5 w-full px-3 py-2 text-xs rounded transition-colors text-sidebar-foreground sidebar-hover hover:text-sidebar-text"
     >
       {theme === 'light'
         ? <Sun size={14} data-icon="sun" className="shrink-0" />

@@ -4,7 +4,6 @@ import (
 	"fmt"
 )
 
-
 type NodeType int
 
 const (
@@ -13,7 +12,6 @@ const (
 	NodeOr
 	NodeNot
 )
-
 
 type Node struct {
 	Type     NodeType
@@ -24,12 +22,10 @@ type Node struct {
 	Right    *Node
 }
 
-
 type Parser struct {
 	tokens []Token
 	pos    int
 }
-
 
 func NewParser(tokens []Token) *Parser {
 	return &Parser{
@@ -38,11 +34,9 @@ func NewParser(tokens []Token) *Parser {
 	}
 }
 
-
 func (p *Parser) Parse() (*Node, error) {
 	return p.parseExpression()
 }
-
 
 func (p *Parser) parseExpression() (*Node, error) {
 	left, err := p.parseTerm()
@@ -66,7 +60,6 @@ func (p *Parser) parseExpression() (*Node, error) {
 	return left, nil
 }
 
-
 func (p *Parser) parseTerm() (*Node, error) {
 	left, err := p.parseFactor()
 	if err != nil {
@@ -89,7 +82,6 @@ func (p *Parser) parseTerm() (*Node, error) {
 	return left, nil
 }
 
-
 func (p *Parser) parseFactor() (*Node, error) {
 
 	if p.current().Type == TokenNot {
@@ -104,7 +96,6 @@ func (p *Parser) parseFactor() (*Node, error) {
 		}, nil
 	}
 
-
 	if p.current().Type == TokenLParen {
 		p.advance()
 		node, err := p.parseExpression()
@@ -118,10 +109,8 @@ func (p *Parser) parseFactor() (*Node, error) {
 		return node, nil
 	}
 
-
 	return p.parseCondition()
 }
-
 
 func (p *Parser) parseCondition() (*Node, error) {
 
@@ -136,7 +125,6 @@ func (p *Parser) parseCondition() (*Node, error) {
 	}
 	operator := p.current().Value
 	p.advance()
-
 
 	if operator == "exists" || operator == "not_exists" {
 		return &Node{
@@ -161,8 +149,6 @@ func (p *Parser) parseCondition() (*Node, error) {
 	}, nil
 }
 
-
-
 func (p *Parser) current() Token {
 	if p.pos >= len(p.tokens) {
 		return Token{Type: TokenEOF}
@@ -175,7 +161,6 @@ func (p *Parser) advance() {
 		p.pos++
 	}
 }
-
 
 func (n *Node) String() string {
 	if n == nil {

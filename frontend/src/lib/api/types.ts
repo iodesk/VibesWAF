@@ -80,6 +80,7 @@ export interface App {
   domain: string;
   description?: string;
   config: AppConfig;
+  enabled: boolean
   under_attack_mode: boolean;
   created_at: string;
   updated_at: string;
@@ -213,6 +214,7 @@ export interface WAFConfig {
 }
 
 export interface LogEntry {
+  event_id: string;
   ts: string;
   ip: string;
   host: string;
@@ -224,6 +226,7 @@ export interface LogEntry {
   latency: number;
   pipeline_latency: number;
   upstream_latency: number;
+  local_latency: number;
   app_id: string;
   country: string;
   asn: number;
@@ -241,7 +244,13 @@ export interface LogQueryParams {
   days?: number;
   reason_like?: string;
   trace_like?: string;
-  offset?: number;
+  cursor?: string;
+}
+
+export interface LogBatchResponse {
+  data: LogEntry[];
+  has_more: boolean;
+  next_cursor: string;
 }
 
 export interface ErrorResponse {
@@ -275,6 +284,8 @@ export interface RateLimitResponse {
   basic: RateLimitConfig;
   attack: RateLimitConfig;
   error: RateLimitConfig;
+  stream_tcp: RateLimitConfig;
+  stream_udp: RateLimitConfig;
   exclude: FloodExclude;
 }
 
@@ -282,6 +293,8 @@ export interface RateLimitUpdateRequest {
   basic?: RateLimitConfig;
   attack?: RateLimitConfig;
   error?: RateLimitConfig;
+  stream_tcp?: RateLimitConfig;
+  stream_udp?: RateLimitConfig;
   exclude?: FloodExclude;
 }
 
@@ -393,6 +406,17 @@ export interface TrustReductionConfig {
   trusted_history_threshold: number;
   stable_session: number;
   good_bot: number;
+  violation_waf_threshold: number;
+  violation_protocol_threshold: number;
+  violation_header_threshold: number;
+  violation_ignore_rule_ids: string;
+  violation_ignore_categories: string;
+  violation_ignore_severity_below: number;
+  trusted_history_ttl_hours: number;
+  trusted_history_cooldown_ms: number;
+  violation_ttl_hours: number;
+  violation_reset_ttl_seconds: number;
+  stable_session_ttl_hours: number;
 }
 
 export interface ScoringConfig {

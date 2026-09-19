@@ -2,6 +2,7 @@ package stream
 
 import (
 	"bufio"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net"
@@ -13,6 +14,7 @@ import (
 	"github.com/iodesk/VibesWAF/internal/domain/app"
 	"github.com/iodesk/VibesWAF/internal/domain/ip_access"
 	"github.com/iodesk/VibesWAF/internal/logger"
+	"github.com/iodesk/VibesWAF/internal/pipeline"
 )
 
 type IPChecker interface {
@@ -27,6 +29,17 @@ type GeoLookup interface {
 	Lookup(ip string) (*GeoResult, error)
 }
 
+type LimitResult struct {
+	Allowed bool
+	Checked bool
+	Stage   string
+	Reason  string
+}
+
+type SessionLimiter interface {
+	CheckStreamLimit(appID, clientIP, proto string) LimitResult
+}
+
 type GeoResult struct {
 	Country     string
 	CountryCode string
@@ -38,11 +51,16 @@ type Proxy struct {
 	ipChecker IPChecker
 	logger    Logger
 	geo       GeoLookup
+	limiter   SessionLimiter
 	appCfg    *config.AppConfig
 	listeners map[string]net.Listener
 	udpConns  map[string]*net.UDPConn
 	mu        sync.Mutex
 	stopCh    chan struct{}
+}
+
+func (p *Proxy) SetSessionLimiter(limiter SessionLimiter) {
+	p.limiter = limiter
 }
 
 func NewProxy(ipChecker IPChecker, log Logger, geo GeoLookup) *Proxy {
@@ -145,6 +163,11 @@ func (p *Proxy) acceptTCP(a *app.App, ln net.Listener) {
 func (p *Proxy) handleTCPConn(a *app.App, clientConn net.Conn) {
 	defer clientConn.Close()
 
+	if !a.Serving() {
+		p.appCfg.LogInfo("[STREAM] Refused connection for disabled app=%s", a.ID)
+		return
+	}
+
 	startTime := time.Now()
 
 	clientIP, readConn, isProxy := readProxyProtocolHeader(clientConn)
@@ -153,26 +176,42 @@ func (p *Proxy) handleTCPConn(a *app.App, clientConn net.Conn) {
 		readConn = clientConn
 	}
 
-	if !p.checkAccess(a, clientIP) {
+	trace := newStreamTrace("stream_tcp", a.Domain, clientIP)
+
+	allowed, accessStage := p.checkAccess(a, clientIP)
+	trace.Stages = append(trace.Stages, accessStage)
+	if !allowed {
 		p.appCfg.LogInfo("[STREAM] TCP blocked ip=%s app=%s", clientIP, a.ID)
-		p.logStream(a.ID, clientIP, a.Domain, "block", "ip_access", 0, startTime)
+		p.logStream(a.ID, clientIP, a.Domain, "block", "ip_access", 0, startTime, trace)
+		return
+	}
+
+	limitAllowed, limitReason := p.checkSessionLimits(trace, a.ID, clientIP, traceProto(trace))
+	if !limitAllowed {
+		p.appCfg.LogInfo("[STREAM] TCP blocked ip=%s app=%s reason=%s", clientIP, a.ID, limitReason)
+		p.logStream(a.ID, clientIP, a.Domain, "block", limitReason, 0, startTime, trace)
 		return
 	}
 
 	upstream := a.PickUpstream(clientIP)
 	if upstream == nil {
+		trace.Stages = append(trace.Stages, pipeline.StageTrace{Stage: "upstream", Result: "BLOCK", Reason: "no_upstream"})
 		p.appCfg.LogWarn("[STREAM] No upstream available app=%s", a.ID)
-		p.logStream(a.ID, clientIP, a.Domain, "block", "no_upstream", 0, startTime)
+		p.logStream(a.ID, clientIP, a.Domain, "block", "no_upstream", 0, startTime, trace)
 		return
 	}
 
-	targetAddr := fmt.Sprintf("%s:%d", upstream.Host, upstream.Port)
+	targetAddr := upstream.Addr()
+	dialStart := time.Now()
 	upstreamConn, err := net.DialTimeout("tcp", targetAddr, 5*time.Second)
+	dialMs := int(time.Since(dialStart).Milliseconds())
 	if err != nil {
+		trace.Stages = append(trace.Stages, pipeline.StageTrace{Stage: "upstream", Result: "BLOCK", Reason: "upstream_unreachable", Evidence: map[string]any{"target": targetAddr, "dial_ms": dialMs, "error": err.Error()}})
 		p.appCfg.LogError("[STREAM] TCP dial upstream failed app=%s target=%s: %v", a.ID, targetAddr, err)
-		p.logStream(a.ID, clientIP, a.Domain, "block", "upstream_unreachable", 0, startTime)
+		p.logStream(a.ID, clientIP, a.Domain, "block", "upstream_unreachable", 0, startTime, trace)
 		return
 	}
+	trace.Stages = append(trace.Stages, pipeline.StageTrace{Stage: "upstream", Result: "PASS", Reason: "connected", Evidence: map[string]any{"target": targetAddr, "dial_ms": dialMs}})
 	defer upstreamConn.Close()
 
 	p.appCfg.LogDebug("[STREAM] TCP connected ip=%s -> %s app=%s", clientIP, targetAddr, a.ID)
@@ -199,7 +238,7 @@ func (p *Proxy) handleTCPConn(a *app.App, clientConn net.Conn) {
 	wg.Wait()
 
 	totalLatency := int(time.Since(startTime).Milliseconds())
-	p.logStream(a.ID, clientIP, a.Domain, "allow", "stream_tcp", totalLatency, startTime)
+	p.logStream(a.ID, clientIP, a.Domain, "allow", "stream_tcp", totalLatency, startTime, trace)
 }
 
 func (p *Proxy) startUDP(a *app.App, listenAddr string) error {
@@ -227,6 +266,11 @@ func (p *Proxy) handleUDP(a *app.App, serverConn *net.UDPConn) {
 	buf := make([]byte, 65535)
 	sessions := &sync.Map{}
 
+	if !a.Serving() {
+		p.appCfg.LogInfo("[STREAM] Ignoring packets for disabled app=%s", a.ID)
+		return
+	}
+
 	for {
 		n, clientAddr, err := serverConn.ReadFromUDP(buf)
 		if err != nil {
@@ -241,9 +285,13 @@ func (p *Proxy) handleUDP(a *app.App, serverConn *net.UDPConn) {
 
 		clientIP := clientAddr.IP.String()
 
-		if !p.checkAccess(a, clientIP) {
+		trace := newStreamTrace("stream_udp", a.Domain, clientIP)
+
+		allowed, accessStage := p.checkAccess(a, clientIP)
+		trace.Stages = append(trace.Stages, accessStage)
+		if !allowed {
 			p.appCfg.LogInfo("[STREAM] UDP blocked ip=%s app=%s", clientIP, a.ID)
-			p.logStream(a.ID, clientIP, a.Domain, "block", "ip_access", 0, time.Now())
+			p.logStream(a.ID, clientIP, a.Domain, "block", "ip_access", 0, time.Now(), trace)
 			continue
 		}
 
@@ -252,24 +300,35 @@ func (p *Proxy) handleUDP(a *app.App, serverConn *net.UDPConn) {
 			continue
 		}
 
-		targetAddr := fmt.Sprintf("%s:%d", upstream.Host, upstream.Port)
+		targetAddr := upstream.Addr()
 		sessionKey := clientAddr.String()
 
 		val, loaded := sessions.LoadOrStore(sessionKey, nil)
 		if !loaded {
+			limitAllowed, limitReason := p.checkSessionLimits(trace, a.ID, clientIP, traceProto(trace))
+			if !limitAllowed {
+				sessions.Delete(sessionKey)
+				p.appCfg.LogInfo("[STREAM] UDP blocked ip=%s app=%s reason=%s", clientIP, a.ID, limitReason)
+				p.logStream(a.ID, clientIP, a.Domain, "block", limitReason, 0, time.Now(), trace)
+				continue
+			}
+
 			upstreamAddr, err := net.ResolveUDPAddr("udp", targetAddr)
 			if err != nil {
 				sessions.Delete(sessionKey)
 				continue
 			}
+			dialStart := time.Now()
 			upstreamConn, err := net.DialUDP("udp", nil, upstreamAddr)
+			dialMs := int(time.Since(dialStart).Milliseconds())
 			if err != nil {
 				sessions.Delete(sessionKey)
 				continue
 			}
 			sessions.Store(sessionKey, upstreamConn)
 
-			p.logStream(a.ID, clientIP, a.Domain, "allow", "stream_udp", 0, time.Now())
+			trace.Stages = append(trace.Stages, pipeline.StageTrace{Stage: "upstream", Result: "PASS", Reason: "connected", Evidence: map[string]any{"target": targetAddr, "dial_ms": dialMs}})
+			p.logStream(a.ID, clientIP, a.Domain, "allow", "stream_udp", 0, time.Now(), trace)
 
 			go func(uc *net.UDPConn, ca *net.UDPAddr) {
 				defer uc.Close()
@@ -295,36 +354,98 @@ func (p *Proxy) handleUDP(a *app.App, serverConn *net.UDPConn) {
 	}
 }
 
-func (p *Proxy) checkAccess(a *app.App, clientIP string) bool {
+func (p *Proxy) checkSessionLimits(trace *pipeline.PipelineTrace, appID, clientIP, proto string) (bool, string) {
+	if p.limiter == nil {
+		return true, ""
+	}
+
+	res := p.limiter.CheckStreamLimit(appID, clientIP, proto)
+	if !res.Checked {
+		return true, ""
+	}
+
+	stage := res.Stage
+	if stage == "" {
+		stage = "rate_limit"
+	}
+
+	if !res.Allowed {
+		trace.Stages = append(trace.Stages, pipeline.StageTrace{Stage: stage, Result: "BLOCK", Reason: res.Reason})
+		return false, res.Reason
+	}
+
+	trace.Stages = append(trace.Stages, pipeline.StageTrace{Stage: stage, Result: "PASS"})
+	return true, ""
+}
+
+func (p *Proxy) checkAccess(a *app.App, clientIP string) (bool, pipeline.StageTrace) {
 	if a.UnderAttackMode {
-		return false
+		return false, pipeline.StageTrace{Stage: "under_attack", Result: "BLOCK", Reason: "under_attack_mode"}
 	}
 
 	if p.ipChecker != nil {
 		rule, err := p.ipChecker.CheckIP(a.ID, clientIP)
-		if err == nil && rule != nil && rule.Action == "block" {
-			return false
+		if err != nil {
+			return true, pipeline.StageTrace{Stage: "ip_access_rule", Result: "ERROR", Reason: err.Error()}
+		}
+		if rule != nil && rule.Action == "block" {
+			reason := rule.Description
+			if reason == "" {
+				reason = "ip_rule_block"
+			}
+			evidence := map[string]any{
+				"matched_rule": rule.Description,
+				"ip_range":     rule.IPRange,
+				"action":       rule.Action,
+			}
+			return false, pipeline.StageTrace{Stage: "ip_access_rule", Result: "BLOCK", Reason: reason, RuleID: fmt.Sprint(rule.ID), Evidence: evidence}
 		}
 	}
 
-	return true
+	return true, pipeline.StageTrace{Stage: "ip_access_rule", Result: "PASS", Reason: "no_block_rule"}
 }
 
-func (p *Proxy) logStream(appID, clientIP, host, action, reason string, latency int, startTime time.Time) {
+func traceProto(trace *pipeline.PipelineTrace) string {
+	if trace != nil && trace.Request != nil {
+		return trace.Request.Path
+	}
+	return "stream_tcp"
+}
+
+func newStreamTrace(proto, host, clientIP string) *pipeline.PipelineTrace {
+	trace := pipeline.NewPipelineTrace()
+	trace.Phase = "stream"
+	trace.Request = &pipeline.RequestMetadata{IP: clientIP, Host: host, Path: proto}
+	return trace
+}
+
+func serializeStreamTrace(trace *pipeline.PipelineTrace, decision string) string {
+	if trace == nil {
+		return ""
+	}
+	trace.Decision = decision
+	b, err := json.Marshal(trace)
+	if err != nil {
+		return ""
+	}
+	return string(b)
+}
+
+func (p *Proxy) logStream(appID, clientIP, host, action, reason string, latency int, startTime time.Time, trace *pipeline.PipelineTrace) {
 	if p.logger == nil {
 		return
 	}
 
 	entry := logger.LogEntry{
-		TS:       startTime,
-		IP:       clientIP,
-		Host:     host,
-		Path:     "stream",
-		Action:   action,
-		Reason:   reason,
-		Status:   0,
-		Latency:  latency,
-		AppID:    appID,
+		TS:      startTime,
+		IP:      clientIP,
+		Host:    host,
+		Path:    "stream",
+		Action:  action,
+		Reason:  reason,
+		Status:  0,
+		Latency: latency,
+		AppID:   appID,
 	}
 
 	if p.geo != nil {
@@ -334,6 +455,8 @@ func (p *Proxy) logStream(appID, clientIP, host, action, reason string, latency 
 			entry.ASNOrg = geoResult.ASNOrg
 		}
 	}
+
+	entry.PipelineTrace = serializeStreamTrace(trace, action)
 
 	p.logger.Log(entry)
 }

@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -127,46 +126,46 @@ export const CertificateTable = ({ certificates, onRefresh, onDelete, onUpdate }
     }
   };
 
-  const getStatusBadge = (cert: Certificate) => {
+  const getStatusLabel = (cert: Certificate) => {
     if (cert.wildcard_enabled) {
       const method = cert.wildcard_method === 'dns' ? 'DNS' : 'Persist';
       if (cert.wildcard_status === 'active') {
-        return <Badge className="bg-purple-600/10 text-purple-600">Wildcard {method} Active</Badge>;
+        return <span className="text-xs text-violet">{method} Active</span>;
       }
       if (cert.wildcard_status === 'issuing') {
-        return <Badge className="bg-blue-600/10 text-blue-600">Wildcard {method} Issuing</Badge>;
+        return <span className="text-xs text-primary">{method} Issuing</span>;
       }
       if (cert.wildcard_status === 'txt_pending' || cert.wildcard_status === 'pending') {
-        return <Badge className="bg-yellow-600/10 text-yellow-600">Wildcard {method} Pending</Badge>;
+        return <span className="text-xs text-warning">{method} Pending</span>;
       }
       if (cert.wildcard_status === 'dns_verified') {
-        return <Badge className="bg-blue-600/10 text-blue-600">Wildcard {method} Verified</Badge>;
+        return <span className="text-xs text-primary">{method} Verified</span>;
       }
       if (cert.wildcard_status === 'failed') {
-        return <Badge variant="destructive">Wildcard {method} Failed</Badge>;
+        return <span className="text-xs text-danger">{method} Failed</span>;
       }
     }
     if (cert.status === 'expired') {
-      return <Badge variant="destructive">Expired</Badge>;
+      return <span className="text-xs text-danger">Expired</span>;
     }
     if (cert.is_expiring_soon) {
-      return <Badge variant="warning">Expiring Soon</Badge>;
+      return <span className="text-xs text-warning">Expiring Soon</span>;
     }
     if (cert.status === 'valid') {
-      return <Badge className="bg-green-600/10 text-green-600">Valid</Badge>;
+      return <span className="text-xs text-success">Valid</span>;
     }
-    return <Badge variant="secondary">{cert.status}</Badge>;
+    return <span className="text-xs text-muted-foreground">{cert.status}</span>;
   };
 
   const getStatusIcon = (status: string, isExpiringSoon: boolean) => {
     if (status === 'expired') {
-      return <XCircle className="w-4 h-4 text-red-500" />;
+      return <XCircle className="w-3.5 h-3.5 text-danger" />;
     }
     if (isExpiringSoon) {
-      return <AlertTriangle className="w-4 h-4 text-yellow-600" />;
+      return <AlertTriangle className="w-3.5 h-3.5 text-warning" />;
     }
     if (status === 'valid') {
-      return <CheckCircle className="w-4 h-4 text-green-600" />;
+      return <CheckCircle className="w-3.5 h-3.5 text-success" />;
     }
     return null;
   };
@@ -210,10 +209,10 @@ export const CertificateTable = ({ certificates, onRefresh, onDelete, onUpdate }
       )}
 
       <div className="overflow-x-auto scrollbar-thin">
-        <table className="w-full min-w-[800px]">
-          <thead className="sticky top-0 bg-background/95 backdrop-blur-sm border-b z-10">
-            <tr className="text-left text-sm text-muted-foreground">
-              <th className="pb-3 pr-4 font-medium w-12">
+        <table className="w-full min-w-200">
+          <thead className="sticky top-0 z-10 bg-muted border-b border-border">
+            <tr className="text-left">
+              <th className="px-6 py-3.5 text-xs font-semibold text-muted-foreground align-middle w-12">
                 <input
                   type="checkbox"
                   checked={selectedDomains.size === certificates.length && certificates.length > 0}
@@ -221,13 +220,13 @@ export const CertificateTable = ({ certificates, onRefresh, onDelete, onUpdate }
                   className="rounded"
                 />
               </th>
-              <th className="pb-3 pr-6 font-medium">Domain</th>
-              <th className="pb-3 pr-6 font-medium">Status</th>
-              <th className="pb-3 pr-6 font-medium w-[160px]">Issuer</th>
-              <th className="pb-3 pr-6 font-medium">Expires</th>
-              <th className="pb-3 pr-6 font-medium">Days Left</th>
-              <th className="pb-3 pr-6 font-medium min-w-[120px]">Auto Renew</th>
-              <th className="pb-3 font-medium">Actions</th>
+              <th className="px-6 py-3.5 text-xs font-semibold text-muted-foreground align-middle">Domain</th>
+              <th className="px-6 py-3.5 text-xs font-semibold text-muted-foreground align-middle">Status</th>
+              <th className="px-6 py-3.5 text-xs font-semibold text-muted-foreground align-middle w-40">Issuer</th>
+              <th className="px-6 py-3.5 text-xs font-semibold text-muted-foreground align-middle">Expires</th>
+              <th className="px-6 py-3.5 text-xs font-semibold text-muted-foreground align-middle">Days Left</th>
+              <th className="px-6 py-3.5 text-xs font-semibold text-muted-foreground align-middle min-w-30">Auto Renew</th>
+              <th className="px-6 py-3.5 text-xs font-semibold text-muted-foreground align-middle">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -240,7 +239,7 @@ export const CertificateTable = ({ certificates, onRefresh, onDelete, onUpdate }
             ) : (
               certificates.map((cert) => (
                 <tr key={cert.domain} className="border-b hover:bg-muted/50">
-                  <td className="py-4 pr-4">
+                  <td className="px-6 py-3.5">
                     <input
                       type="checkbox"
                       checked={selectedDomains.has(cert.domain)}
@@ -248,27 +247,27 @@ export const CertificateTable = ({ certificates, onRefresh, onDelete, onUpdate }
                       className="rounded"
                     />
                   </td>
-                  <td className="py-4 pr-6">
+                  <td className="px-6 py-3.5">
                     <div className="flex items-center gap-2">
                       {getStatusIcon(cert.status, cert.is_expiring_soon)}
                       <span className="font-medium whitespace-nowrap">{cert.domain}</span>
                     </div>
                   </td>
-                  <td className="py-4 pr-6">
-                    {getStatusBadge(cert)}
+                  <td className="px-6 py-3.5">
+                    {getStatusLabel(cert)}
                   </td>
-                  <td className="py-4 pr-6 text-sm w-[160px]">
-                    <div className="truncate w-[140px]" title={cert.issuer}>{cert.issuer}</div>
+                  <td className="px-6 py-3.5 text-xs w-40">
+                    <div className="truncate w-35" title={cert.issuer}>{cert.issuer}</div>
                   </td>
-                  <td className="py-4 pr-6 text-sm whitespace-nowrap">{formatDate(cert.expires_at)}</td>
-                  <td className="py-4 pr-6">
+                  <td className="px-6 py-3.5 text-xs whitespace-nowrap">{formatDate(cert.expires_at)}</td>
+                  <td className="px-6 py-3.5">
                     <span
-                      className={`text-sm font-medium whitespace-nowrap ${
+                      className={`text-xs font-medium whitespace-nowrap ${
                         cert.days_until_expiry < 0
-                          ? 'text-red-600'
+                          ? 'text-danger'
                           : cert.days_until_expiry < 30
-                          ? 'text-yellow-600'
-                          : 'text-green-600'
+                          ? 'text-warning'
+                          : 'text-success'
                       }`}
                     >
                       {cert.days_until_expiry < 0
@@ -276,14 +275,14 @@ export const CertificateTable = ({ certificates, onRefresh, onDelete, onUpdate }
                         : `${cert.days_until_expiry} days`}
                     </span>
                   </td>
-                  <td className="py-4 pr-6">
+                  <td className="px-6 py-3.5">
                     <Switch
                       checked={cert.auto_renew}
                       onCheckedChange={(checked) => handleToggleAutoRenew(cert.domain, checked)}
                       disabled={loading}
                     />
                   </td>
-                  <td className="py-4">
+                  <td className="px-6 py-3.5">
                     <div className="flex items-center gap-2 whitespace-nowrap">
                       {cert.wildcard_enabled && (cert.wildcard_status === 'failed' || cert.wildcard_status === 'txt_pending' || cert.wildcard_status === 'pending') && (
                         <Button
@@ -318,7 +317,7 @@ export const CertificateTable = ({ certificates, onRefresh, onDelete, onUpdate }
                         onClick={() => setDeleteTarget(cert.domain)}
                         disabled={loading}
                       >
-                        <Trash2 className="w-4 h-4 text-red-500" />
+                        <Trash2 className="w-4 h-4 text-danger" />
                       </Button>
                     </div>
                   </td>
@@ -339,7 +338,7 @@ export const CertificateTable = ({ certificates, onRefresh, onDelete, onUpdate }
       )}
 
       <Dialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
-        <DialogContent className="max-w-md p-0 overflow-hidden border-none shadow-2xl">
+        <DialogContent className="max-w-md p-0 overflow-hidden border-none">
           <DialogHeader className="px-6 py-5 bg-muted border-b border-border">
             <div className="flex items-center gap-3 text-foreground">
               <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
@@ -356,13 +355,13 @@ export const CertificateTable = ({ certificates, onRefresh, onDelete, onUpdate }
           <DialogFooter className="px-6 py-4 bg-muted/30 border-t border-border">
             <Button
               variant="ghost"
-              className="text-muted-foreground font-bold"
+              className="text-muted-foreground font-medium"
               onClick={() => setDeleteTarget(null)}
             >
               Cancel
             </Button>
             <Button
-              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground shadow-none px-6 font-bold"
+              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground shadow-none px-6 font-medium"
               onClick={handleDeleteConfirm}
               disabled={loading}
             >
@@ -373,7 +372,7 @@ export const CertificateTable = ({ certificates, onRefresh, onDelete, onUpdate }
       </Dialog>
 
       <Dialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen}>
-        <DialogContent className="max-w-md p-0 overflow-hidden border-none shadow-2xl">
+        <DialogContent className="max-w-md p-0 overflow-hidden border-none">
           <DialogHeader className="px-6 py-5 bg-muted border-b border-border">
             <div className="flex items-center gap-3 text-foreground">
               <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
@@ -390,13 +389,13 @@ export const CertificateTable = ({ certificates, onRefresh, onDelete, onUpdate }
           <DialogFooter className="px-6 py-4 bg-muted/30 border-t border-border">
             <Button
               variant="ghost"
-              className="text-muted-foreground font-bold"
+              className="text-muted-foreground font-medium"
               onClick={() => setBulkDeleteOpen(false)}
             >
               Cancel
             </Button>
             <Button
-              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground shadow-none px-6 font-bold"
+              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground shadow-none px-6 font-medium"
               onClick={handleBulkDeleteConfirm}
               disabled={loading}
             >

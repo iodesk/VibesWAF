@@ -59,12 +59,10 @@ func (h *BotPatternHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-
 	if req.PatternType == "" || req.Pattern == "" {
 		respondError(w, http.StatusBadRequest, "PatternType and Pattern are required")
 		return
 	}
-
 
 	if req.PatternType == "good_bot" {
 		if req.Score > 0 {
@@ -135,7 +133,6 @@ func (h *BotPatternHandler) Update(w http.ResponseWriter, r *http.Request) {
 		respondError(w, http.StatusBadRequest, "PatternType and Pattern are required")
 		return
 	}
-
 
 	if req.PatternType == "good_bot" {
 		if req.Score > 0 {

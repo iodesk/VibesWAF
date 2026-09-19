@@ -148,7 +148,7 @@ export default function RulesEngine() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Total Rules</p>
+                <p className="text-sm font-medium text-muted-foreground">Total Rules</p>
                 <div className="text-xl font-bold mt-1 text-foreground">{rules?.length || 0}</div>
               </div>
               <div className="p-2 rounded-md icon-container-primary">
@@ -161,7 +161,7 @@ export default function RulesEngine() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Active Rules</p>
+                <p className="text-sm font-medium text-muted-foreground">Active Rules</p>
                 <div className="text-xl font-bold mt-1 text-foreground">
                   {rules?.filter((r) => r.enabled).length || 0}
                 </div>
@@ -176,7 +176,7 @@ export default function RulesEngine() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Hard Blocks</p>
+                <p className="text-sm font-medium text-muted-foreground">Hard Blocks</p>
                 <div className="text-xl font-bold mt-1 text-foreground">
                   {rules?.filter((r) => r.action === 'block').length || 0}
                 </div>
@@ -191,7 +191,7 @@ export default function RulesEngine() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Next Priority</p>
+                <p className="text-sm font-medium text-muted-foreground">Next Priority</p>
                 <div className="text-xl font-bold mt-1 text-foreground">
                   {rules && rules.length > 0 ? Math.max(...rules.map((r) => r.priority)) + 10 : 10}
                 </div>
@@ -208,7 +208,7 @@ export default function RulesEngine() {
         <CardContent className="p-4 bg-muted/30 border-b border-border">
           <div className="flex flex-col md:flex-row items-end gap-4">
             <div className="w-full flex-1 space-y-1.5">
-              <Label className="text-[10px] font-bold text-muted-foreground uppercase">Search Rules</Label>
+              <Label className="font-bold text-muted-foreground">Search Rules</Label>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
                 <Input
@@ -220,7 +220,7 @@ export default function RulesEngine() {
               </div>
             </div>
             <div className="w-full md:w-40 space-y-1.5">
-              <Label className="text-[10px] font-bold text-muted-foreground uppercase">Action</Label>
+              <Label className="font-bold text-muted-foreground">Action</Label>
               <select
                 value={actionFilter}
                 onChange={(e) => setActionFilter(e.target.value as any)}
@@ -235,7 +235,7 @@ export default function RulesEngine() {
               </select>
             </div>
             <div className="w-full md:w-40 space-y-1.5">
-              <Label className="text-[10px] font-bold text-muted-foreground uppercase">Status</Label>
+              <Label className="font-bold text-muted-foreground">Status</Label>
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as any)}
@@ -269,13 +269,13 @@ export default function RulesEngine() {
                 <thead className="sticky top-0 bg-background/95 backdrop-blur-sm border-b border-border z-10">
                   <tr>
                     <th className="w-10"></th>
-                    <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6">Priority</th>
-                    <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6 w-48">Rule Name</th>
-                    <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6">Expression</th>
-                    <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6 w-24">Events</th>
-                    <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6 w-32">Execution</th>
-                    <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6 w-32">Status</th>
-                    <th className="text-right text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6 w-32">Actions</th>
+                    <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6">Priority</th>
+                    <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6 w-48">Rule Name</th>
+                    <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6">Expression</th>
+                    <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6 w-24">Events</th>
+                    <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6 w-32">Execution</th>
+                    <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6 w-32">Status</th>
+                    <th className="text-right text-xs font-semibold text-muted-foreground py-4 px-6 w-32">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/50">

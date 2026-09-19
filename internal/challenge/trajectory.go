@@ -9,10 +9,10 @@ type TrajectoryPoint struct {
 }
 
 type ChallengeSignals struct {
-	FocusCount      int `json:"focus_count"`
-	BlurCount       int `json:"blur_count"`
-	ScrollCount     int `json:"scroll_count"`
-	MouseBeforeDrag int `json:"mousemove_before_drag"`
+	FocusCount       int `json:"focus_count"`
+	BlurCount        int `json:"blur_count"`
+	ScrollCount      int `json:"scroll_count"`
+	MouseBeforeDrag  int `json:"mousemove_before_drag"`
 	FirstInteraction int `json:"first_interaction_ms"`
 }
 

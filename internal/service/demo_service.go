@@ -9,6 +9,7 @@ import (
 	"github.com/iodesk/VibesWAF/internal/domain/app"
 	"github.com/iodesk/VibesWAF/internal/repository"
 )
+
 type DemoService struct {
 	appRepo      repository.AppRepository
 	certRepo     *repository.CertificateRepository

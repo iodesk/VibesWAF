@@ -23,7 +23,6 @@ import (
 	"github.com/iodesk/VibesWAF/internal/transport"
 )
 
-
 type WAFHandler struct {
 	wafService     *service.WAFService
 	appService     *service.AppService
@@ -36,7 +35,6 @@ type WAFHandler struct {
 	webSocketLimit *ratelimit.WebSocketLimiter
 }
 
-
 type AppConfig interface {
 	IsDebug() bool
 	LogDebug(format string, v ...interface{})
@@ -44,7 +42,6 @@ type AppConfig interface {
 	LogWarn(format string, v ...interface{})
 	LogError(format string, v ...interface{})
 }
-
 
 func NewWAFHandler(wafService *service.WAFService, appService *service.AppService, logger *logger.Clickhouse, p *pipeline.Pipeline, maxmind *service.MaxMindService, appConfig AppConfig, flood *ratelimit.FloodProtector, trustedHistory *handlers.TrustedHistoryScorer, wsLimit *ratelimit.WebSocketLimiter) *WAFHandler {
 	return &WAFHandler{
@@ -64,7 +61,6 @@ func (h *WAFHandler) AppService() *service.AppService {
 	return h.appService
 }
 
-
 func (h *WAFHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	startTime := time.Now()
 
@@ -73,7 +69,7 @@ func (h *WAFHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	appID := "default"
 	var trustedProxies []string
 	if h.appService != nil {
-		if a, err := h.appService.GetAppByDomain(r.Host); err == nil && a != nil {
+		if a, err := h.appService.GetAppByDomain(r.Host); err == nil && a.Serving() {
 			resolvedApp = a
 			appID = a.ID
 			trustedProxies = a.Config.Advanced.TrustedProxies
@@ -93,7 +89,7 @@ func (h *WAFHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ctx.Key = ratelimit.BuildKey(ctx.ClientIP, r.UserAgent())
-// Redirect HTTP → HTTPS before any other processing.
+	// Redirect HTTP → HTTPS before any other processing.
 	if resolvedApp != nil && resolvedApp.Config.RedirectHTTPS && r.TLS == nil {
 		target := "https://" + r.Host + r.RequestURI
 		http.Redirect(w, r, target, http.StatusMovedPermanently)
@@ -159,21 +155,21 @@ func (h *WAFHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Root redirect: when configured, 302 root path to custom URL.
-// Useful for auto-login pages or portal-based apps.
-if resolvedApp != nil && resolvedApp.Config.RootRedirect != "" && r.URL.Path == "/" {
-    target := resolvedApp.Config.RootRedirect
-    if r.URL.RawQuery != "" {
-        if strings.Contains(target, "?") {
-            target += "&" + r.URL.RawQuery
-        } else {
-            target += "?" + r.URL.RawQuery
-        }
-    }
-    http.Redirect(w, r, target, http.StatusFound)
-    return
-}
+	// Useful for auto-login pages or portal-based apps.
+	if resolvedApp != nil && resolvedApp.Config.RootRedirect != "" && r.URL.Path == "/" {
+		target := resolvedApp.Config.RootRedirect
+		if r.URL.RawQuery != "" {
+			if strings.Contains(target, "?") {
+				target += "&" + r.URL.RawQuery
+			} else {
+				target += "?" + r.URL.RawQuery
+			}
+		}
+		http.Redirect(w, r, target, http.StatusFound)
+		return
+	}
 
-// WebSocket upgrade — partial security pipeline then tunnel.
+	// WebSocket upgrade — partial security pipeline then tunnel.
 	// Flow: IP Access → Flood Protection → Upgrade Validation → Tunnel
 	// Skips: WAF body scan, bot detection scoring, decision engine.
 	if isWebSocketUpgrade(r) {
@@ -258,12 +254,14 @@ if resolvedApp != nil && resolvedApp.Config.RootRedirect != "" && r.URL.Path == 
 	// Any action that is not block/challenge means proxy to upstream
 	shouldProxy := ctx.Action != "block" && ctx.Action != "challenge"
 
-	// Trusted history: record clean request or reset on block/challenge
+	// Trusted history: clean requests build the streak, violations are counted per class
 	if h.trustedHistory != nil {
-		if shouldProxy {
-			h.trustedHistory.RecordCleanRequest(ctx.ClientIP)
-		} else {
+		if !shouldProxy {
 			h.trustedHistory.ResetHistory(ctx.ClientIP)
+		} else if violations := h.trustedHistory.RequestViolations(ctx); len(violations) > 0 {
+			h.trustedHistory.RecordViolations(ctx, violations)
+		} else {
+			h.trustedHistory.RecordCleanRequest(ctx.ClientIP)
 		}
 	}
 
@@ -287,7 +285,7 @@ if resolvedApp != nil && resolvedApp.Config.RootRedirect != "" && r.URL.Path == 
 	if shouldProxy {
 		if resolvedApp != nil {
 			if upstream := resolvedApp.PickUpstream(ctx.ClientIP); upstream != nil {
-				h.appConfig.LogDebug("[PROXY] Forwarding %s %s to %s://%s:%d", r.Method, r.URL.Path, upstream.Scheme, upstream.Host, upstream.Port)
+				h.appConfig.LogDebug("[PROXY] Forwarding %s %s to %s://%s", r.Method, r.URL.Path, upstream.Scheme, upstream.Addr())
 				proxyStart := time.Now()
 				h.proxyToUpstream(w, r, resolvedApp, *upstream, ctx.ClientIP)
 				upstreamDuration = time.Since(proxyStart)
@@ -346,6 +344,7 @@ func (h *WAFHandler) logRequest(startTime time.Time, r *http.Request, ctx *pipel
 		Latency:         int(totalDuration.Milliseconds()),
 		PipelineLatency: int(pipelineDuration.Milliseconds()),
 		UpstreamLatency: int(upstreamDuration.Milliseconds()),
+		LocalLatency:    logger.LocalLatency(totalDuration, pipelineDuration, upstreamDuration),
 		AppID:           appID,
 		Country:         ctx.Country,
 		ASN:             uint32(ctx.ASN),
@@ -354,6 +353,7 @@ func (h *WAFHandler) logRequest(startTime time.Time, r *http.Request, ctx *pipel
 		OS:              osName,
 		CacheHit:        ctx.CacheHit,
 		PipelineTrace:   ctx.SerializeTrace(),
+		Score:           ctx.GetRiskTotal(),
 	})
 
 	// Record metrics with full precision (nanoseconds)
@@ -368,10 +368,7 @@ func (h *WAFHandler) proxyToUpstream(w http.ResponseWriter, r *http.Request, app
 		return
 	}
 
-	targetURL := upstream.Scheme + "://" + upstream.Host
-	if upstream.Port != 80 && upstream.Port != 443 {
-		targetURL += fmt.Sprintf(":%d", upstream.Port)
-	}
+	targetURL := upstreamBaseURL(upstream)
 
 	// Use RawPath to preserve original encoding, fallback to Path
 	path := r.URL.RawPath
@@ -401,17 +398,14 @@ func (h *WAFHandler) proxyToUpstream(w http.ResponseWriter, r *http.Request, app
 		return
 	}
 
-
 	for key, values := range r.Header {
 		for _, value := range values {
 			proxyReq.Header.Add(key, value)
 		}
 	}
-	
 
 	if application != nil {
 		advanced := application.Config.Advanced
-		
 
 		if advanced.ModifyHostHeader && advanced.HostHeaderValue != "" {
 
@@ -426,18 +420,14 @@ func (h *WAFHandler) proxyToUpstream(w http.ResponseWriter, r *http.Request, app
 			proxyReq.Host = r.Host
 			proxyReq.Header.Set("Host", r.Host)
 		}
-		
 
 		proxyReq.Header.Set("X-Forwarded-For", clientIP)
-		
 
 		proxyReq.Header.Set("X-Real-IP", clientIP)
-		
 
 		if advanced.PassXForwardedHost {
 			proxyReq.Header.Set("X-Forwarded-Host", r.Host)
 		}
-		
 
 		if advanced.PassXForwardedProto {
 			proto := "http"
@@ -448,9 +438,8 @@ func (h *WAFHandler) proxyToUpstream(w http.ResponseWriter, r *http.Request, app
 		}
 	}
 
-
 	insecure := application != nil && application.Config.Advanced.AllowInsecureSSL && upstream.Scheme == "https"
-	upstreamKey := fmt.Sprintf("%s://%s:%d", upstream.Scheme, upstream.Host, upstream.Port)
+	upstreamKey := fmt.Sprintf("%s://%s", upstream.Scheme, upstream.Addr())
 
 	var connectTimeout, readTimeout, sendTimeout int
 	var sni string
@@ -461,7 +450,6 @@ func (h *WAFHandler) proxyToUpstream(w http.ResponseWriter, r *http.Request, app
 		sni = application.Config.Advanced.UpstreamTLS_SNI
 	}
 	client := transport.GetClient(upstreamKey, insecure, sni, connectTimeout, readTimeout, sendTimeout)
-
 
 	resp, err := client.Do(proxyReq)
 	if err != nil {
@@ -541,12 +529,9 @@ func (h *WAFHandler) proxyToUpstream(w http.ResponseWriter, r *http.Request, app
 				prefix := application.Config.Advanced.UpstreamPath
 				prefix = strings.TrimSuffix(prefix, "/")
 				// Strip absolute URL prefix
-				upstreamPrefix := upstream.Scheme + "://" + upstream.Host
-				if upstream.Port != 80 && upstream.Port != 443 {
-					upstreamPrefix += fmt.Sprintf(":%d", upstream.Port)
-				}
+				upstreamPrefix := upstreamBaseURL(upstream)
 				loc = strings.TrimPrefix(loc, upstreamPrefix)
-				loc = strings.TrimPrefix(loc, "//"+upstream.Host)
+				loc = strings.TrimPrefix(loc, "//"+upstream.HostForURL())
 
 				// Strip internal path prefix so client sees clean URLs
 				if strings.HasPrefix(loc, prefix) {
@@ -602,7 +587,6 @@ func isStaticAsset(path string) bool {
 	if strings.HasPrefix(pathLower, "/socket.io/") {
 		return true
 	}
-	
 
 	staticExtensions := []string{
 		".js", ".css", ".map",
@@ -611,7 +595,7 @@ func isStaticAsset(path string) bool {
 		".mp4", ".webm", ".ogg",
 		".pdf", ".zip", ".tar", ".gz",
 	}
-	
+
 	for _, ext := range staticExtensions {
 		if strings.HasSuffix(pathLower, ext) {
 			return true
@@ -639,9 +623,8 @@ func isValidWebSocketUpgrade(r *http.Request) bool {
 
 func (h *WAFHandler) proxyWebSocket(w http.ResponseWriter, r *http.Request, application *app.App, upstream app.Upstream, clientIP string) {
 	// Build upstream address
-	host := upstream.Host
-	port := upstream.Port
-	addr := fmt.Sprintf("%s:%d", host, port)
+	host := upstream.Hostname()
+	addr := upstream.Addr()
 
 	// Dial upstream
 	var upstreamConn net.Conn

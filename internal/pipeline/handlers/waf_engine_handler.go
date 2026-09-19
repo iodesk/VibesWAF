@@ -18,9 +18,9 @@ type WAFMatchedRule struct {
 }
 
 type WAFEvidence struct {
-	AnomalyScore  int            `json:"anomaly_score"`
-	MatchedRules  []WAFMatchedRule `json:"matched_rules"`
-	TriggerRule   string         `json:"trigger_rule,omitempty"`
+	AnomalyScore int              `json:"anomaly_score"`
+	MatchedRules []WAFMatchedRule `json:"matched_rules"`
+	TriggerRule  string           `json:"trigger_rule,omitempty"`
 }
 
 type WAFEngineHandler struct {

@@ -82,16 +82,14 @@ export function DialogContent({
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 z-50"
-        style={{ backgroundColor: 'rgba(0,0,0,0.5)' }}
+        className="fixed inset-0 z-50 bg-black/50"
         onClick={() => context.onOpenChange(false)}
       />
 
       {/* Dialog */}
       <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-0 pointer-events-none">
         <div
-          className={`text-card-foreground rounded-lg max-h-[90vh] flex flex-col pointer-events-auto ${className || 'w-full max-w-xl'}`}
-          style={{ backgroundColor: 'hsl(var(--color-card))', border: '1px solid hsl(var(--color-border))' }}
+          className={`rounded-lg max-h-[90vh] flex flex-col pointer-events-auto border border-border bg-card text-card-foreground ${className || 'w-full max-w-xl'}`}
           onClick={(e) => e.stopPropagation()}
         >
           {children}

@@ -7,18 +7,15 @@ import (
 	"github.com/iodesk/VibesWAF/internal/metrics"
 )
 
-
 type PerformanceHandler struct{}
-
 
 func NewPerformanceHandler() *PerformanceHandler {
 	return &PerformanceHandler{}
 }
 
-
 func (h *PerformanceHandler) GetStats(w http.ResponseWriter, r *http.Request) {
 	stats := metrics.GetStats()
-	
+
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(stats)
 }

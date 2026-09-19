@@ -56,7 +56,7 @@ export function Tabs({ value, onValueChange, tabs, className, orientation = 'hor
             className={cn(
               "flex items-center gap-2 px-3 py-2 rounded text-xs font-semibold transition-all duration-150 whitespace-nowrap text-left w-full",
               value === tab.value
-                ? "btn-primary hover:opacity-90 shadow-none text-white"
+                ? "btn-primary hover:opacity-90 shadow-none text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground hover:bg-card/50",
               tab.disabled && "opacity-40 cursor-not-allowed hover:bg-transparent hover:text-muted-foreground"
             )}
@@ -91,7 +91,7 @@ export function Tabs({ value, onValueChange, tabs, className, orientation = 'hor
             className={cn(
               "flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold transition-all duration-150 flex-shrink-0 whitespace-nowrap",
               value === tab.value
-                ? "btn-primary hover:opacity-90 shadow-none text-white"
+                ? "btn-primary hover:opacity-90 shadow-none text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground hover:bg-card/50",
               tab.disabled && "opacity-40 cursor-not-allowed hover:bg-transparent hover:text-muted-foreground"
             )}

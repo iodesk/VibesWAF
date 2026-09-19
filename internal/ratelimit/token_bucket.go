@@ -7,9 +7,9 @@ import (
 )
 
 const (
-	MaxEntries       = 500_000
-	rateLimitShards  = 256
-	maxPerShard      = MaxEntries / rateLimitShards
+	MaxEntries      = 500_000
+	rateLimitShards = 256
+	maxPerShard     = MaxEntries / rateLimitShards
 )
 
 type bucket struct {

@@ -41,7 +41,7 @@ function TagInput({ tags, onChange, placeholder, uppercase }: {
       {tags.map(tag => (
         <span
           key={tag}
-          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[10px] font-mono font-semibold border border-primary/20"
+          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-primary/10 text-primary text-sm font-mono font-semibold border border-primary/20"
         >
           {tag}
           <button
@@ -58,7 +58,7 @@ function TagInput({ tags, onChange, placeholder, uppercase }: {
         onKeyDown={handleKeyDown}
         onBlur={() => { if (input.trim()) addTag(input) }}
         placeholder={tags.length === 0 ? placeholder : ''}
-        className="flex-1 min-w-[80px] bg-transparent text-xs font-mono outline-none placeholder:text-muted-foreground"
+        className="flex-1 min-w-20 bg-transparent text-xs font-mono outline-none placeholder:text-muted-foreground"
       />
     </div>
   )
@@ -182,7 +182,7 @@ export function BasicTab({ formData, isEdit, setFormData, updateConfig }: BasicT
           <CardContent className="p-6 space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div className="space-y-2">
-                <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">App Name *</Label>
+                <Label className="font-bold text-muted-foreground">App Name *</Label>
                 <div className="flex gap-2">
                   <Input
                     disabled={isEdit}
@@ -197,17 +197,17 @@ export function BasicTab({ formData, isEdit, setFormData, updateConfig }: BasicT
                       variant="outline"
                       size="sm"
                       onClick={handleGenerateClick}
-                      className="h-9 px-2.5 text-[10px] font-bold shrink-0"
+                      className="h-9 px-2.5 text-sm font-medium shrink-0"
                       title="Generate from domain or random"
                     >
                       Gen
                     </Button>
                   )}
                 </div>
-                {!isEdit && <p className="text-[10px] text-muted-foreground">Auto generated from domain. Click Gen for random.</p>}
+                {!isEdit && <p className="text-sm text-muted-foreground">Auto generated from domain. Click Gen for random.</p>}
               </div>
               <div className="space-y-2">
-                <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Domain *</Label>
+                <Label className="font-bold text-muted-foreground">Domain *</Label>
                 <Input
                   value={formData.domain}
                   onChange={(e) => handleDomainChange(e.target.value)}
@@ -217,24 +217,24 @@ export function BasicTab({ formData, isEdit, setFormData, updateConfig }: BasicT
               </div>
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Redirect Root</Label>
+              <Label className="font-bold text-muted-foreground">Redirect Root</Label>
               <Input
                 value={formData.config.root_redirect || ''}
                 onChange={(e) => updateConfig('root_redirect', e.target.value)}
                 placeholder="/login?key=value (optional)"
                 className="border-input font-mono text-xs"
               />
-              <p className="text-[10px] text-muted-foreground">302 redirect / to this path. Useful for auto-login pages.</p>
+              <p className="text-sm text-muted-foreground">302 redirect / to this path. Useful for auto-login pages.</p>
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Description</Label>
+              <Label className="font-bold text-muted-foreground">Description</Label>
               <Input
                 value={formData.description || ''}
                 onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                 placeholder="e.g. API gateway"
                 className="border-input text-sm"
               />
-              <p className="text-[10px] text-muted-foreground">Optional. Helps identify this app in the list.</p>
+              <p className="text-sm text-muted-foreground">Optional. Helps identify this app in the list.</p>
             </div>
           </CardContent>
         </Card>
@@ -244,8 +244,8 @@ export function BasicTab({ formData, isEdit, setFormData, updateConfig }: BasicT
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-semibold text-foreground">Origin Upstreams</h2>
-          <Button type="button" variant="outline" size="sm" onClick={addUpstream} className="h-7 text-[10px] font-bold btn-primary text-white hover:opacity-90 px-2">
-            <Plus className="w-3 h-3 mr-1" /> ADD SERVER
+          <Button type="button" variant="outline" size="sm" onClick={addUpstream} className="h-7 text-sm font-medium btn-primary text-primary-foreground hover:opacity-90 px-2">
+            <Plus className="w-3 h-3 mr-1" /> Add Server
           </Button>
         </div>
         <Card className="shadow-none border-border">
@@ -259,7 +259,7 @@ export function BasicTab({ formData, isEdit, setFormData, updateConfig }: BasicT
               >
                 <div className="grid grid-cols-12 gap-2 items-end">
                   <div className="col-span-3 space-y-1">
-                    <Label className="text-[9px] font-bold text-muted-foreground uppercase">Scheme</Label>
+                    <Label className="font-bold text-muted-foreground">Scheme</Label>
                     <select
                       className="flex h-8 w-full rounded-lg border border-input bg-background px-2 py-0 text-xs font-semibold text-foreground"
                       value={u.scheme}
@@ -272,7 +272,7 @@ export function BasicTab({ formData, isEdit, setFormData, updateConfig }: BasicT
                     </select>
                   </div>
                   <div className="col-span-6 space-y-1">
-                    <Label className="text-[9px] font-bold text-muted-foreground uppercase">Host / IP</Label>
+                    <Label className="font-bold text-muted-foreground">Host / IP</Label>
                     <Input
                       placeholder="127.0.0.1 or example.com"
                       value={u.host}
@@ -281,7 +281,7 @@ export function BasicTab({ formData, isEdit, setFormData, updateConfig }: BasicT
                     />
                   </div>
                   <div className="col-span-2 space-y-1">
-                    <Label className="text-[9px] font-bold text-muted-foreground uppercase">Port</Label>
+                    <Label className="font-bold text-muted-foreground">Port</Label>
                     <Input
                       type="number"
                       placeholder="8080"
@@ -305,14 +305,14 @@ export function BasicTab({ formData, isEdit, setFormData, updateConfig }: BasicT
                 </div>
                 <div className="flex items-center justify-between mt-2 pt-2 border-t border-border">
                   <div className="flex items-center gap-2">
-                    <Label className="text-[9px] font-bold text-muted-foreground uppercase shrink-0">Weight</Label>
+                    <Label className="font-bold text-muted-foreground shrink-0">Weight</Label>
                     <div className="flex items-center border border-input rounded-lg overflow-hidden h-7">
                       <button
                         type="button"
                         className="w-6 h-full flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors text-sm font-bold select-none"
                         onClick={() => handleUpstreamChange(index, 'weight', Math.max(1, (u.weight ?? 1) - 1))}
                       >−</button>
-                      <span className="w-7 text-center text-xs font-mono font-bold text-foreground border-x border-input h-full flex items-center justify-center">
+                      <span className="w-7 text-center text-xs font-mono font-medium text-foreground border-x border-input h-full flex items-center justify-center">
                         {u.weight ?? 1}
                       </span>
                       <button
@@ -323,7 +323,7 @@ export function BasicTab({ formData, isEdit, setFormData, updateConfig }: BasicT
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Label className="text-[9px] font-bold text-muted-foreground uppercase shrink-0">Enabled</Label>
+                    <Label className="font-bold text-muted-foreground shrink-0">Enabled</Label>
                     <Switch
                       checked={u.enabled !== false}
                       onCheckedChange={(c) => handleUpstreamChange(index, 'enabled', c)}
@@ -336,7 +336,7 @@ export function BasicTab({ formData, isEdit, setFormData, updateConfig }: BasicT
             {formData.config.upstreams.every(u => u.enabled === false) && (
               <div className="flex items-start gap-2 p-3 bg-destructive/5 rounded-lg border border-destructive/20">
                 <Info className="w-4 h-4 text-destructive mt-0.5 shrink-0" />
-                <p className="text-[11px] text-destructive">At least one upstream must be enabled.</p>
+                <p className="text-xs text-destructive">At least one upstream must be enabled.</p>
               </div>
             )}
 
@@ -348,12 +348,12 @@ export function BasicTab({ formData, isEdit, setFormData, updateConfig }: BasicT
                       <ArrowRightLeft className="w-3.5 h-3.5 text-muted-foreground" />
                     </div>
                     <div>
-                      <Label className="text-xs font-bold text-blue-800">Load Balancing</Label>
-                      <p className="text-[10px] text-muted-foreground">Traffic distribution strategy</p>
+                      <Label className="font-bold text-primary">Load Balancing</Label>
+                      <p className="text-sm text-muted-foreground">Traffic distribution strategy</p>
                     </div>
                   </div>
                   <select
-                    className="flex h-8 w-full sm:w-44 rounded-lg border border-blue-200 bg-background px-3 py-1 text-xs font-bold text-blue-800 focus:ring-2 focus:ring-blue-500 outline-none"
+                    className="flex h-8 w-full sm:w-44 rounded-lg border border-primary bg-background px-3 py-1 text-xs font-bold text-primary focus:ring-2 focus:ring-primary outline-none"
                     value={formData.config.lb_method}
                     onChange={(e) => updateConfig('lb_method', e.target.value)}
                   >
@@ -376,9 +376,9 @@ export function BasicTab({ formData, isEdit, setFormData, updateConfig }: BasicT
             <CardContent className="p-6 space-y-4">
               <div className="flex items-start gap-3 p-3 bg-muted/50 rounded-lg border border-border">
                 <Info className="w-4 h-4 text-muted-foreground mt-0.5 shrink-0" />
-                <p className="text-[11px] text-foreground leading-relaxed font-medium">
+                <p className="text-xs text-foreground leading-relaxed font-medium">
                   Clients connect via{' '}
-                  <code className="px-1 py-0.5 bg-muted rounded text-[14px] font-mono font-bold">
+                  <code className="px-1 py-0.5 bg-muted rounded text-sm font-mono font-bold">
                     {formData.domain || 'domain.com'}:{formData.config.listen_port || 'auto'}
                   </code>
                   {' '}&rarr; Nginx &rarr; Go backend &rarr; upstream
@@ -387,7 +387,7 @@ export function BasicTab({ formData, isEdit, setFormData, updateConfig }: BasicT
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Listen Port (Nginx Public)</Label>
+                  <Label className="font-bold text-muted-foreground">Listen Port (Nginx Public)</Label>
                   <Input
                     type="number"
                     value={formData.config.listen_port || ''}
@@ -397,10 +397,10 @@ export function BasicTab({ formData, isEdit, setFormData, updateConfig }: BasicT
                     min={10000}
                     max={19999}
                   />
-                  <p className="text-[10px] text-muted-foreground">Nginx listens here. Clients connect to this port. Range 10000-19999.</p>
+                  <p className="text-sm text-muted-foreground">Nginx listens here. Clients connect to this port. Range 10000-19999.</p>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Backend Port (Go Internal)</Label>
+                  <Label className="font-bold text-muted-foreground">Backend Port (Go Internal)</Label>
                   <div className="flex items-center gap-2">
                     <Input
                       type="number"
@@ -412,19 +412,19 @@ export function BasicTab({ formData, isEdit, setFormData, updateConfig }: BasicT
                       max={49999}
                     />
                   </div>
-                  <p className="text-[10px] text-muted-foreground">Go WAF proxy listens here internally. Nginx proxies to 127.0.0.1:(backend_port). Range 40000-49999.</p>
+                  <p className="text-sm text-muted-foreground">Go WAF proxy listens here internally. Nginx proxies to 127.0.0.1:(backend_port). Range 40000-49999.</p>
                 </div>
               </div>
 
               {/* Flow preview */}
-              <div className="flex items-center gap-2 text-[10px] font-mono text-muted-foreground bg-muted/50 rounded-lg border border-border p-3">
-                <span className="font-bold text-foreground">Client</span>
+              <div className="flex items-center gap-2 text-sm font-mono text-muted-foreground bg-muted/50 rounded-lg border border-border p-3">
+                <span className="font-medium text-foreground">Client</span>
                 <span>&rarr;</span>
-                <span className="text-blue-600 font-bold">{formData.domain || 'domain'}:{formData.config.listen_port || '?'}</span>
+                <span className="text-primary font-medium">{formData.domain || 'domain'}:{formData.config.listen_port || '?'}</span>
                 <span>&rarr;</span>
-                <span className="text-green-600 font-bold">Go :{formData.config.backend_port || '?'}</span>
+                <span className="text-success font-medium">Go :{formData.config.backend_port || '?'}</span>
                 <span>&rarr;</span>
-                <span className="font-bold text-foreground">{streamUpstream?.host || 'upstream'}:{streamUpstream?.port || '?'}</span>
+                <span className="font-medium text-foreground">{streamUpstream?.host || 'upstream'}:{streamUpstream?.port || '?'}</span>
               </div>
             </CardContent>
           </Card>
@@ -434,8 +434,8 @@ export function BasicTab({ formData, isEdit, setFormData, updateConfig }: BasicT
             <CardContent className="p-6 space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Nginx Stream Config</Label>
-                  <p className="text-[10px] text-muted-foreground mt-0.5">Full stream config template. Engine injects listen port, SSL, and proxy_pass on save. Edit freely.</p>
+                  <Label className="font-bold text-muted-foreground">Nginx Stream Config</Label>
+                  <p className="text-sm text-muted-foreground mt-0.5">Full stream config template. Engine injects listen port, SSL, and proxy_pass on save. Edit freely.</p>
                 </div>
               </div>
               <textarea
@@ -457,8 +457,8 @@ export function BasicTab({ formData, isEdit, setFormData, updateConfig }: BasicT
           <CardContent className="p-6 space-y-4">
             <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border">
               <div className="space-y-0.5">
-                <Label className="text-xs font-bold">Enable Health Check</Label>
-                <p className="text-[10px] text-muted-foreground">Automatically mark unhealthy upstreams out of rotation</p>
+                <Label className="font-bold">Enable Health Check</Label>
+                <p className="text-sm text-muted-foreground">Automatically mark unhealthy upstreams out of rotation</p>
               </div>
               <Switch
                 checked={formData.config.health_check?.enabled || false}
@@ -468,35 +468,35 @@ export function BasicTab({ formData, isEdit, setFormData, updateConfig }: BasicT
             {formData.config.health_check?.enabled && (
               <div className="space-y-4 pt-1">
                 <div className="space-y-1.5">
-                  <Label className="text-[10px] font-bold text-muted-foreground uppercase">Health Check Path</Label>
+                  <Label className="font-bold text-muted-foreground">Health Check Path</Label>
                   <Input
                     value={formData.config.health_check.path}
                     onChange={(e) => updateConfig('health_check', { ...formData.config.health_check, path: e.target.value })}
                     placeholder="/health"
                     className="h-9 text-xs border-input font-mono"
                   />
-                  <p className="text-[9px] text-muted-foreground">Endpoint that returns 2xx when upstream is healthy</p>
+                  <p className="text-sm text-muted-foreground">Endpoint that returns 2xx when upstream is healthy</p>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <Label className="text-[10px] font-bold text-muted-foreground uppercase">Interval (sec)</Label>
+                    <Label className="font-bold text-muted-foreground">Interval (sec)</Label>
                     <Input
                       type="number"
                       value={formData.config.health_check.interval}
                       onChange={(e) => updateConfig('health_check', { ...formData.config.health_check, interval: parseInt(e.target.value) || 30 })}
                       className="h-9 text-xs border-input font-mono"
                     />
-                    <p className="text-[9px] text-muted-foreground">How often to probe</p>
+                    <p className="text-sm text-muted-foreground">How often to probe</p>
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-[10px] font-bold text-muted-foreground uppercase">Fail Threshold</Label>
+                    <Label className="font-bold text-muted-foreground">Fail Threshold</Label>
                     <Input
                       type="number"
                       value={formData.config.health_check.threshold}
                       onChange={(e) => updateConfig('health_check', { ...formData.config.health_check, threshold: parseInt(e.target.value) || 3 })}
                       className="h-9 text-xs border-input font-mono"
                     />
-                    <p className="text-[9px] text-muted-foreground">Failures before marking unhealthy</p>
+                    <p className="text-sm text-muted-foreground">Failures before marking unhealthy</p>
                   </div>
                 </div>
               </div>
@@ -514,8 +514,8 @@ export function BasicTab({ formData, isEdit, setFormData, updateConfig }: BasicT
           <CardContent className="p-6">
             <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border">
               <div className="space-y-0.5">
-                <Label className="text-xs font-bold">Force HTTPS</Label>
-                <p className="text-[10px] text-muted-foreground">Redirect all HTTP requests to HTTPS (301)</p>
+                <Label className="font-bold">Force HTTPS</Label>
+                <p className="text-sm text-muted-foreground">Redirect all HTTP requests to HTTPS (301)</p>
               </div>
               <Switch
                 checked={formData.config.redirect_https || false}
@@ -524,8 +524,8 @@ export function BasicTab({ formData, isEdit, setFormData, updateConfig }: BasicT
             </div>
             {formData.config.redirect_https && (
               <div className="mt-3 flex items-start gap-2 p-3 bg-muted/50 rounded-lg border border-border">
-                <Info className="w-3.5 h-3.5 text-blue-500 mt-0.5 shrink-0" />
-                <p className="text-[10px] text-muted-foreground">
+                <Info className="w-3.5 h-3.5 text-primary mt-0.5 shrink-0" />
+                <p className="text-sm text-muted-foreground">
                   Requires a valid SSL certificate for this domain. Configure SSL in the SSL Manager.
                 </p>
               </div>

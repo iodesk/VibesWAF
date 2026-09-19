@@ -6,20 +6,17 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/lib/pq"
 	"github.com/iodesk/VibesWAF/internal/domain/rule"
+	"github.com/lib/pq"
 )
-
 
 type ruleRepository struct {
 	db *sql.DB
 }
 
-
 func NewRuleRepository(db *sql.DB) RuleRepository {
 	return &ruleRepository{db: db}
 }
-
 
 func (r *ruleRepository) Create(rule *rule.CompiledRule) error {
 	if rule.Scope == "global" {
@@ -62,7 +59,6 @@ func (r *ruleRepository) Create(rule *rule.CompiledRule) error {
 
 	return nil
 }
-
 
 func (r *ruleRepository) Update(rule *rule.CompiledRule) error {
 
@@ -111,7 +107,6 @@ func (r *ruleRepository) Update(rule *rule.CompiledRule) error {
 	return nil
 }
 
-
 func (r *ruleRepository) Delete(id int) error {
 	query := `DELETE FROM security_rules WHERE rule_id = $1`
 
@@ -131,7 +126,6 @@ func (r *ruleRepository) Delete(id int) error {
 
 	return nil
 }
-
 
 func (r *ruleRepository) GetByID(id int) (*rule.CompiledRule, error) {
 	query := `
@@ -190,7 +184,6 @@ func (r *ruleRepository) GetByID(id int) (*rule.CompiledRule, error) {
 		Description:   description,
 	}, nil
 }
-
 
 func (r *ruleRepository) ListByScope(scope string, appID string) ([]*rule.CompiledRule, error) {
 	var query string
@@ -352,7 +345,6 @@ func (r *ruleRepository) ListByScopeAll(scope string, appID string) ([]*rule.Com
 	return rules, nil
 }
 
-
 func (r *ruleRepository) ListAll() ([]*rule.CompiledRule, error) {
 	query := `
 		SELECT
@@ -419,7 +411,6 @@ func (r *ruleRepository) ListAll() ([]*rule.CompiledRule, error) {
 	return rules, nil
 }
 
-
 // SaveAST persists the compiled AST for a rule.
 func (r *ruleRepository) SaveAST(ruleID int, ast *rule.Node) error {
 	astJSON, err := json.Marshal(ast)
@@ -436,11 +427,9 @@ func (r *ruleRepository) SaveAST(ruleID int, ast *rule.Node) error {
 	return nil
 }
 
-
 func toNullString(s string) sql.NullString {
 	return sql.NullString{
 		String: s,
 		Valid:  s != "",
 	}
 }
-

@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
-import { Shield, AlertCircle, CheckCircle2 } from 'lucide-react'
+import { AlertCircle, CheckCircle2 } from 'lucide-react'
+import LogoMark from '../../components/shared/LogoMark'
 import { apiBase } from '@/lib/api-client'
 
 interface SetupProps {
@@ -54,31 +55,31 @@ export default function Setup({ onComplete }: SetupProps) {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background">
-      <div className="hidden lg:flex lg:w-[420px] bg-[hsl(var(--color-sidebar))] flex-col justify-between p-10 shrink-0 min-h-screen">
+      <div className="hidden lg:flex lg:w-105 bg-sidebar flex-col justify-between p-10 shrink-0 min-h-screen">
         <div className="flex items-center gap-2.5">
           <div className="w-8 h-8 rounded-md btn-primary flex items-center justify-center">
-            <Shield className="w-4 h-4 text-white" />
+            <LogoMark className="w-8 h-8" />
           </div>
-          <span className="font-bold text-white text-sm">VibesWAF</span>
+          <span className="font-medium text-white text-sm">VibesWAF</span>
         </div>
         <div>
-          <p className="text-2xl font-bold text-white leading-snug mb-3">
+          <p className="text-2xl font-medium text-white leading-snug mb-3">
             Initial Setup
           </p>
-          <p className="text-sm text-[hsl(var(--color-sidebar-foreground))] leading-relaxed">
+          <p className="text-sm text-sidebar-foreground leading-relaxed">
             A reverse proxy and WAF for personal use and experimentation.
           </p>
         </div>
-        <p className="text-[11px] text-[hsl(var(--color-sidebar-foreground))]">v1.0.0 · Personal project</p>
+        <p className="text-xs text-sidebar-foreground">v1.0.0 · Personal project</p>
       </div>
 
       <div className="flex-1 flex items-center justify-center p-6 bg-background">
-        <div className="w-[400px]">
+        <div className="w-100">
           <div className="flex items-center gap-2 mb-8 lg:hidden">
             <div className="w-8 h-8 rounded-md btn-primary flex items-center justify-center">
-              <Shield className="w-4 h-4 text-white" />
+              <LogoMark className="w-8 h-8" />
             </div>
-            <span className="font-bold text-foreground">VibesWAF</span>
+            <span className="font-medium text-foreground">VibesWAF</span>
           </div>
 
           <div className="mb-6">
@@ -87,9 +88,9 @@ export default function Setup({ onComplete }: SetupProps) {
           </div>
 
           {success && (
-            <div className="mb-4 p-3 bg-green-500/10 border border-green-500/20 rounded flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-green-500 shrink-0 mt-0.5" />
-              <p className="text-xs text-green-500">Setup complete. Redirecting to login...</p>
+            <div className="mb-4 p-3 bg-success/10 border border-success/20 rounded flex items-start gap-2.5">
+              <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" />
+              <p className="text-xs text-success">Setup complete. Redirecting to login...</p>
             </div>
           )}
 
@@ -160,7 +161,7 @@ export default function Setup({ onComplete }: SetupProps) {
             <button
               type="submit"
               disabled={loading || success}
-              className="w-full h-9 btn-primary hover:opacity-90 text-white text-sm font-medium rounded transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full h-9 btn-primary hover:opacity-90 text-primary-foreground text-sm font-medium rounded transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
             >
               {loading ? (
                 <span className="flex items-center justify-center gap-2">
@@ -171,7 +172,7 @@ export default function Setup({ onComplete }: SetupProps) {
             </button>
           </form>
 
-          <p className="mt-5 text-center text-[11px] text-muted-foreground">
+          <p className="mt-5 text-center text-xs text-muted-foreground">
             This can only be done once
           </p>
         </div>

@@ -7,9 +7,7 @@ import (
 	"github.com/iodesk/VibesWAF/internal/domain/rule"
 )
 
-
 type RuleRepository interface {
-
 	Create(rule *rule.CompiledRule) error
 	Update(rule *rule.CompiledRule) error
 	Delete(id int) error
@@ -20,19 +18,17 @@ type RuleRepository interface {
 	SaveAST(ruleID int, ast *rule.Node) error
 }
 
-
 type AppRepository interface {
-
 	Create(app *app.App) error
 	Update(app *app.App) error
 	Delete(id string) error
 	GetByID(id string) (*app.App, error)
 	GetByDomain(domain string) (*app.App, error)
 	ListAll() ([]*app.App, error)
+	SetEnabled(appID string, enabled bool) error
 	ToggleUnderAttackMode(appID string, enabled bool) error
 	DeleteAllExcept(keepDomain string) error
 }
-
 
 type Repositories struct {
 	Rule         RuleRepository
@@ -46,7 +42,6 @@ type Repositories struct {
 	Certificate  *CertificateRepository
 	IPReputation *IPReputationRepository
 }
-
 
 func NewRepositories(db *sql.DB) *Repositories {
 	return &Repositories{

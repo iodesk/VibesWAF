@@ -13,14 +13,14 @@ type IPReputationEntryResponse struct {
 }
 
 type CreateIPReputationEntryRequest struct {
-	EntryType           string   `json:"entry_type"`
-	Value               string   `json:"value"`
-	Values              []string `json:"values"`
-	Score               int      `json:"score"`
-	Category            string   `json:"category"`
-	Description         string   `json:"description"`
-	Enabled             bool     `json:"enabled"`
-	AutoDetectProvider  bool     `json:"auto_detect_provider"`
+	EntryType          string   `json:"entry_type"`
+	Value              string   `json:"value"`
+	Values             []string `json:"values"`
+	Score              int      `json:"score"`
+	Category           string   `json:"category"`
+	Description        string   `json:"description"`
+	Enabled            bool     `json:"enabled"`
+	AutoDetectProvider bool     `json:"auto_detect_provider"`
 }
 
 type UpdateIPReputationEntryRequest struct {

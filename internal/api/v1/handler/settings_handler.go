@@ -48,7 +48,6 @@ func (h *SettingsHandler) UpdateBotConfig(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-
 	if err := ValidateBotConfig(config); err != nil {
 		respondError(w, http.StatusBadRequest, err.Error())
 		return
@@ -83,7 +82,6 @@ func (h *SettingsHandler) UpdateWAFConfig(w http.ResponseWriter, r *http.Request
 		respondError(w, http.StatusBadRequest, "Invalid request body")
 		return
 	}
-
 
 	if err := ValidateWAFConfig(config); err != nil {
 		respondError(w, http.StatusBadRequest, err.Error())

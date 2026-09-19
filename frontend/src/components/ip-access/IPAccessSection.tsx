@@ -165,7 +165,7 @@ export function IPAccessSection({ appId }: IPAccessSectionProps) {
             {/* IP Range */}
             <div className="space-y-2">
               <Label htmlFor="ip-range">
-                IP Address / CIDR <span className="text-red-500">*</span>
+                IP Address / CIDR <span className="text-danger">*</span>
               </Label>
               <Input
                 id="ip-range"
@@ -176,10 +176,10 @@ export function IPAccessSection({ appId }: IPAccessSectionProps) {
                   if (ipRangeError) validateIPRange(e.target.value);
                 }}
                 onBlur={(e) => validateIPRange(e.target.value)}
-                className={ipRangeError ? 'border-red-500' : ''}
+                className={ipRangeError ? 'border-danger' : ''}
               />
               {ipRangeError && (
-                <p className="text-sm text-red-500">{ipRangeError}</p>
+                <p className="text-sm text-danger">{ipRangeError}</p>
               )}
               <p className="text-xs text-muted-foreground">
                 Examples: 192.168.1.1, 10.0.0.0/8, 2001:db8::/32
@@ -201,7 +201,7 @@ export function IPAccessSection({ appId }: IPAccessSectionProps) {
             {/* Action */}
             <div className="space-y-2">
               <Label htmlFor="ip-action">
-                Action <span className="text-red-500">*</span>
+                Action <span className="text-danger">*</span>
               </Label>
               <select
                 id="ip-action"
@@ -299,22 +299,22 @@ export function IPAccessSection({ appId }: IPAccessSectionProps) {
             <table className="w-full">
               <thead className="sticky top-0 bg-background/95 backdrop-blur-sm border-b border-border z-10">
                 <tr>
-                  <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6 w-20">
+                  <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6 w-20">
                     Order
                   </th>
-                  <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6">
+                  <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6">
                     IP / CIDR
                   </th>
-                  <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6">
+                  <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6">
                     Notes
                   </th>
-                  <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6 w-32">
+                  <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6 w-32">
                     Action
                   </th>
-                  <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6 w-32">
+                  <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6 w-32">
                     Status
                   </th>
-                  <th className="text-right text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6 w-32">
+                  <th className="text-right text-xs font-semibold text-muted-foreground py-4 px-6 w-32">
                     Actions
                   </th>
                 </tr>
@@ -323,15 +323,12 @@ export function IPAccessSection({ appId }: IPAccessSectionProps) {
                 {ipRules.map((rule) => (
                   <tr key={rule.id} className="group hover:bg-muted/30 transition-colors">
                     <td className="py-4 px-6">
-                      <Badge
-                        variant="outline"
-                        className="font-mono text-[10px] py-0 px-2 h-5"
-                      >
+                      <Badge variant="outline" className="font-mono py-0 px-2 h-5" >
                         #{rule.id}
                       </Badge>
                     </td>
                     <td className="py-4 px-6">
-                      <code className="text-[10px] font-mono text-foreground bg-muted/50 p-1 px-1.5 rounded border border-border/50 inline-block">
+                      <code className="text-sm font-mono text-foreground bg-muted/50 p-1 px-1.5 rounded border border-border/50 inline-block">
                         {rule.ip_range}
                       </code>
                     </td>
@@ -343,15 +340,7 @@ export function IPAccessSection({ appId }: IPAccessSectionProps) {
                       </span>
                     </td>
                     <td className="py-4 px-6">
-                      <Badge
-                        className={`capitalize text-[10px] font-bold py-0.5 px-2.5 rounded-full border-none shadow-none ${
-                          rule.action === 'block'
-                            ? 'action-block'
-                            : rule.action === 'challenge'
-                            ? 'action-challenge'
-                            : 'action-allow'
-                        }`}
-                      >
+                      <Badge className={`capitalize py-0.5 px-2.5 rounded-full border-none shadow-none ${ rule.action === 'block' ? 'action-block' : rule.action === 'challenge' ? 'action-challenge' : 'action-allow' }`} >
                         {rule.action}
                       </Badge>
                     </td>
@@ -359,12 +348,12 @@ export function IPAccessSection({ appId }: IPAccessSectionProps) {
                       {rule.enabled ? (
                         <div className="flex items-center gap-1.5">
                           <div className="w-1.5 h-1.5 rounded-full status-active" />
-                          <span className="text-[11px] font-medium text-muted-foreground">Active</span>
+                          <span className="text-xs font-medium text-muted-foreground">Active</span>
                         </div>
                       ) : (
                         <div className="flex items-center gap-1.5">
                           <div className="w-1.5 h-1.5 rounded-full bg-muted-foreground/30" />
-                          <span className="text-[11px] font-medium text-muted-foreground">Disabled</span>
+                          <span className="text-xs font-medium text-muted-foreground">Disabled</span>
                         </div>
                       )}
                     </td>
@@ -430,7 +419,7 @@ export function IPAccessSection({ appId }: IPAccessSectionProps) {
 
       {/* Delete confirmation dialog */}
       <Dialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
-        <DialogContent className="max-w-md p-0 overflow-hidden border-none shadow-2xl">
+        <DialogContent className="max-w-md p-0 overflow-hidden border-none">
           <DialogHeader className="px-6 py-5 bg-muted border-b border-border">
             <div className="flex items-center gap-3 text-foreground">
               <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
@@ -448,7 +437,7 @@ export function IPAccessSection({ appId }: IPAccessSectionProps) {
           <DialogFooter className="px-6 py-4 bg-muted/30 border-t border-border">
             <Button
               variant="ghost"
-              className="text-muted-foreground font-bold"
+              className="text-muted-foreground font-medium"
               onClick={() => {
                 setIsDeleteOpen(false);
                 setRuleToDelete(null);
@@ -457,7 +446,7 @@ export function IPAccessSection({ appId }: IPAccessSectionProps) {
               Cancel
             </Button>
             <Button
-              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground shadow-none px-6 font-bold"
+              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground shadow-none px-6 font-medium"
               onClick={handleDeleteConfirm}
             >
               Confirm Delete

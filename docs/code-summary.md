@@ -12,7 +12,7 @@ deterministic 4-phase pipeline.
 ```
 Internet ─▶ OpenResty (TLS + JA4 fingerprint) ─▶ Go WAF Pipeline
    └─ Phase 1 (Hard Rules: ChallengeValidator → IPAccess → Flood → RateLimit → Cache → Rules)
-   └─ Phase 2 (Scoring: IPReputation → BotDetection → WAFEngine → ProtocolAnomaly → Trust)
+   └─ Phase 2 (Scoring: IPReputation → BotDetection → WAFEngine → ProtocolAnomaly → TrustedHistory → StableSession → Trust)
    └─ Phase 3 (Decision: Score ≥70 BLOCK / ≥35 CHALLENGE / <35 ALLOW)
    └─ Phase 4 (Response: Block page / Challenge slider / Proxy upstream)
 ```
@@ -39,7 +39,16 @@ Internet ─▶ OpenResty (TLS + JA4 fingerprint) ─▶ Go WAF Pipeline
 | State (rate limit, challenge, trust) | Redis (graceful degrade) |
 | TLS termination + stream | OpenResty 1.29.2.3 (lua-resty-ja4) |
 | Dashboard | React 18 + TypeScript + Vite 8 + Tailwind v4 |
+| Surfaces | Dashboard has no shadows — borders only; `--shadow-hairline` is for front pages |
 | Data fetching | @tanstack/react-query v5 |
+
+Risk scores live in the `score` column of `waf_events` (`-1` = the request was never scored), written by
+the logger from `Context.GetRiskTotal()`; analytics read that column rather than parsing the score out of
+`pipeline_trace`, so a 30-day score distribution runs inside a 4 MiB budget in tens of milliseconds.
+The ClickHouse connection still requests a `max_memory_usage` of 512 MiB, because the aggregations that do
+parse `pipeline_trace` (fingerprints, rate-limit stats) grow with the 90-day retention and the account
+default of 96 MiB aborts them with code 241. Analytics handlers log such failures instead of returning
+zeros, so an empty card always has a matching error in the log.
 
 ---
 
@@ -49,7 +58,8 @@ Internet ─▶ OpenResty (TLS + JA4 fingerprint) ─▶ Go WAF Pipeline
 - **`main.go`** — Bootstrap: load `.env` → connect PostgreSQL (+auto-migrate) →
   ClickHouse (degrades if down) → Redis (if `ENABLE_REDIS`) → build all
   services → construct pipeline Phase 1–4 → `v1.NewRouter` → `ListenAndServe`
-  (`HTTP_PORT`, default `127.0.0.1:3044`) + `appService.StartStreamApps()`.
+  (`HTTP_PORT`; `main.go` falls back to `127.0.0.1:3000`, the deploy config expects
+  `127.0.0.1:3044`) + `appService.StartStreamApps()`.
   Graceful 10s shutdown on SIGINT/TERM.
 - **`ui.go`** — Embeds `frontend/dist` as a SPA, falling back to `index.html`
   for client-side routing. (Note: `internal/ui/dist` is empty — the build
@@ -103,9 +113,20 @@ fields + a lazily-allocated `Extra` map).
   `TrustLevels.Reductions[level]` (0/-5/-10/-15).
 - `stable_session_scorer.go` — Redis `ss:<ip>` (JA4+FP, 4h TTL). Match →
   negative `trust` reduction.
-- `trusted_history_scorer.go` — Redis `th:<ip>` counter. N clean requests →
-  reduction. `RecordCleanRequest()` (on allow, max one increment per
-  `th:cooldown:<ip>` window) / `ResetHistory()` (on block/challenge, clears both keys).
+  - `trusted_history_scorer.go` — Redis `th:<ip>` clean-streak counter (`trusted_history_threshold`
+    → `trusted_history` reduction). Clean = allowed and violation-free. Violations are counted per
+    class in `th:viol:<class>:<ip>` (max one per second per IP, 24h TTL) and reset the streak only
+    when the class reaches its threshold (`violation_waf_threshold`, `violation_protocol_threshold`,
+    `violation_header_threshold`; 0 disables). The `waf` class skips rules listed in
+    `violation_ignore_rule_ids` / `violation_ignore_categories` and rules below
+    `violation_ignore_severity_below`. Reset clears the streak and class counters and writes a
+    one-shot `th:reset:<ip>` reason, shown as `trusted_history` / `RESET`. `RecordViolations()` writes one `trusted_history_violation` stage per class
+    (`COUNTED n/threshold`, `RESET` on the tripping request) and the streak stage reports `VIOLATION`
+    instead of `NEW`/`PENDING` when the request was not counted. Classification lives in
+    `trusted_history_violations.go`; TTLs and the tick cooldown come from the trust config
+    (`trusted_history_ttl_hours`, `trusted_history_cooldown_ms`, `violation_ttl_hours`,
+    `violation_reset_ttl_seconds`) with built-in fallbacks when unset, and
+    `trusted_history_violations.go`. `ResetHistory()` still fires immediately on block/challenge.
 - `challenge_handler.go` — **Phase 4.** block → 403; challenge → serve slider
   page (maxAttempts/TTL from store); allow → proxy. Skipped if `ChallengePassed`.
 - `helpers.go` — `toResult()`, `joinReasons()`.
@@ -179,7 +200,7 @@ queue, issues/renews/installs to `certDir/<domain>/`. Out of the WAF request pat
 - **`api/v1/router.go`** — Host-based routing: `/health`, `/__waf_verify`
   (slider verify), dashboard host → `/api/v1/*` (RateLimitMiddleware +
   AuthMiddleware) or SPA; any other host → `wafHandler.ServeHTTP`.
-- **`api/v1/handler/`** — All endpoints: Auth, Apps (CRUD + under-attack + per-app
+- **`api/v1/handler/`** — All endpoints: Auth, Apps (CRUD + enable/disable + under-attack + per-app
   ip-access-rules & rules), Rules, Logs, RateLimit, BotPatterns, BotIPRanges,
   IPReputation, Settings (live-reload WAF + invalidate cache), Analytics (11
   ClickHouse aggregations), Certificates, performance, cache.
@@ -226,7 +247,7 @@ redirect `/applications`.
 | Folder | Contents |
 |--------|----------|
 | `dashboard/` | Dashboard (KPIs, traffic chart, WorldMap, device/OS doughnuts, top threats) |
-| `applications/` | Applications (list + under-attack toggle), AppForm (Basic+Advanced tabs) |
+| `applications/` | Applications (list + enable/disable + under-attack toggles), AppForm (Basic+Advanced tabs) |
 | `auth/` | Login, Setup (first-run admin) |
 | `monitoring/` | Logs (searchable table), ThreatIntelligence (threat IPs, WAF/custom-rule intel) |
 | `security/` | WAFEngine, RateLimiter, BotDetector, IPReputation, AnomalyBehavior, ScoringEngine, Challenged, SSLManager |

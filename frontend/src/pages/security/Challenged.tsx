@@ -179,7 +179,7 @@ export default function Challenged() {
             onClick={() => setActiveTab('appearance')}
             className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
               activeTab === 'appearance' 
-                ? 'btn-primary hover:opacity-90 shadow-none text-white' 
+                ? 'btn-primary hover:opacity-90 shadow-none text-primary-foreground' 
                 : 'text-muted-foreground hover:text-foreground hover:bg-card/50'
             }`}
           >
@@ -192,7 +192,7 @@ export default function Challenged() {
             onClick={() => setActiveTab('analytics')}
             className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all ${
               activeTab === 'analytics' 
-                ? 'btn-primary hover:opacity-90 shadow-none text-white' 
+                ? 'btn-primary hover:opacity-90 shadow-none text-primary-foreground' 
                 : 'text-muted-foreground hover:text-foreground hover:bg-card/50'
             }`}
           >
@@ -218,7 +218,7 @@ export default function Challenged() {
               </CardHeader>
               <CardContent className="pt-6 space-y-5">
                 <div className="space-y-2">
-                  <Label className="text-xs font-bold text-foreground uppercase tracking-wider">Page Title</Label>
+                  <Label className="font-bold text-foreground">Page Title</Label>
                   <Input 
                     value={formData.title} 
                     onChange={(e) => setFormData({ ...formData, title: e.target.value })}
@@ -228,17 +228,17 @@ export default function Challenged() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-xs font-bold text-foreground uppercase tracking-wider">Description</Label>
+                  <Label className="font-bold text-foreground">Description</Label>
                   <Textarea 
                     value={formData.description} 
                     onChange={(e) => setFormData({ ...formData, description: e.target.value })}
                     placeholder="Please wait while we verify your request."
-                    className="bg-muted/50 border-input focus:bg-background min-h-[80px] resize-none"
+                    className="bg-muted/50 border-input focus:bg-background min-h-20 resize-none"
                   />
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-xs font-bold text-foreground uppercase tracking-wider">Footer Text</Label>
+                  <Label className="font-bold text-foreground">Footer Text</Label>
                   <Input 
                     value={formData.footer} 
                     onChange={(e) => setFormData({ ...formData, footer: e.target.value })}
@@ -249,8 +249,8 @@ export default function Challenged() {
 
                 <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border">
                   <div className="space-y-0.5">
-                    <Label className="text-xs font-semibold text-foreground">Show Ray ID</Label>
-                    <p className="text-[10px] text-muted-foreground">Unique identifier for troubleshooting</p>
+                    <Label className="font-semibold text-foreground">Show Ray ID</Label>
+                    <p className="text-sm text-muted-foreground">Unique identifier for troubleshooting</p>
                   </div>
                   <Switch 
                     checked={formData.show_ray_id}
@@ -260,34 +260,34 @@ export default function Challenged() {
 
                 <div className="grid grid-cols-3 gap-3 pt-3 border-t border-border/50">
                   <div className="space-y-1.5">
-                    <Label className="text-[10px] font-bold text-muted-foreground uppercase">Expiry (sec)</Label>
+                    <Label className="font-bold text-muted-foreground">Expiry (sec)</Label>
                     <Input 
                       type="number" 
                       value={formData.challenge_duration}
                       onChange={(e) => setFormData({ ...formData, challenge_duration: parseInt(e.target.value) || 0 })}
                       className="h-8 text-xs border-input"
                     />
-                    <p className="text-[9px] text-muted-foreground">Verified session</p>
+                    <p className="text-sm text-muted-foreground">Verified session</p>
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-[10px] font-bold text-muted-foreground uppercase">Timeout (sec)</Label>
+                    <Label className="font-bold text-muted-foreground">Timeout (sec)</Label>
                     <Input 
                       type="number" 
                       value={formData.challenge_wait}
                       onChange={(e) => setFormData({ ...formData, challenge_wait: parseInt(e.target.value) || 0 })}
                       className="h-8 text-xs border-input"
                     />
-                    <p className="text-[9px] text-muted-foreground">Challenge expires</p>
+                    <p className="text-sm text-muted-foreground">Challenge expires</p>
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-[10px] font-bold text-muted-foreground uppercase">Max Attempts</Label>
+                    <Label className="font-bold text-muted-foreground">Max Attempts</Label>
                     <Input 
                       type="number" 
                       value={formData.max_attempts}
                       onChange={(e) => setFormData({ ...formData, max_attempts: parseInt(e.target.value) || 3 })}
                       className="h-8 text-xs border-input"
                     />
-                    <p className="text-[9px] text-muted-foreground">Retries before refresh</p>
+                    <p className="text-sm text-muted-foreground">Retries before refresh</p>
                   </div>
                 </div>
               </CardContent>
@@ -301,45 +301,48 @@ export default function Challenged() {
                     <Shield className="w-4 h-4 text-muted-foreground" />
                     <CardTitle className="text-sm font-semibold">Trust Levels</CardTitle>
                   </div>
-                  <Badge variant="outline" className="text-[10px] font-bold">BEHAVIOR</Badge>
+                  <Badge variant="outline" className=" ">Behavior</Badge>
                 </div>
               </CardHeader>
               <CardContent className="pt-6 space-y-4">
-                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                <p className="text-xs text-muted-foreground leading-relaxed">
                   After solving, behavior analysis determines trust level. Higher levels get more score reduction.
                 </p>
 
                 <div className="space-y-2.5">
                   {[
-                    { level: 0, label: 'Level 0', desc: 'Solved but suspicious', color: 'text-red-500' },
-                    { level: 1, label: 'Level 1', desc: 'Basic verification', color: 'text-amber-500' },
-                    { level: 2, label: 'Level 2', desc: 'Natural interaction', color: 'text-blue-500' },
-                    { level: 3, label: 'Level 3', desc: 'High confidence human', color: 'text-green-500' },
+                    { level: 0, label: 'Level 0', desc: 'Solved but suspicious', color: 'text-danger' },
+                    { level: 1, label: 'Level 1', desc: 'Basic verification', color: 'text-warning' },
+                    { level: 2, label: 'Level 2', desc: 'Natural interaction', color: 'text-primary' },
+                    { level: 3, label: 'Level 3', desc: 'High confidence human', color: 'text-success' },
                   ].map((item) => (
-                    <div key={item.level} className="flex items-center justify-between p-2.5 bg-muted/50 rounded-lg border border-border/50">
+                    <div key={item.level} className="p-2.5 bg-muted/50 rounded-lg border border-border/50 space-y-1.5">
                       <div className="flex items-center gap-2.5">
-                        <span className={`text-xs font-bold ${item.color}`}>{item.label}</span>
-                        <span className="text-[10px] text-muted-foreground">{item.desc}</span>
+                        <span className={`text-xs font-medium ${item.color}`}>{item.label}</span>
+                        <span className="text-sm text-muted-foreground">{item.desc}</span>
                       </div>
-                      <Input
-                        type="number"
-                        value={formData.trust_levels.reductions[item.level]}
-                        onChange={(e) => {
-                          const newReductions = [...formData.trust_levels.reductions] as [number, number, number, number]
-                          newReductions[item.level] = parseInt(e.target.value) || 0
-                          setFormData({ ...formData, trust_levels: { ...formData.trust_levels, reductions: newReductions } })
-                        }}
-                        className="h-7 w-16 text-xs text-center border-input"
-                      />
+                      <div className="flex items-center gap-2">
+                        <Input
+                          type="number"
+                          value={formData.trust_levels.reductions[item.level]}
+                          onChange={(e) => {
+                            const newReductions = [...formData.trust_levels.reductions] as [number, number, number, number]
+                            newReductions[item.level] = parseInt(e.target.value) || 0
+                            setFormData({ ...formData, trust_levels: { ...formData.trust_levels, reductions: newReductions } })
+                          }}
+                          className="h-7 w-20 text-xs text-center border-input"
+                        />
+                        <span className="text-xs text-muted-foreground">pts</span>
+                      </div>
                     </div>
                   ))}
                 </div>
 
                 <div className="pt-3 border-t border-border/50 space-y-2.5">
-                  <Label className="text-[10px] font-bold text-muted-foreground uppercase">Confidence Boundaries</Label>
+                  <Label className="font-bold text-muted-foreground">Confidence Boundaries</Label>
                   <div className="grid grid-cols-3 gap-3">
                     <div className="space-y-1">
-                      <Label className="text-[9px] text-muted-foreground">L0 → L1</Label>
+                      <Label className="text-muted-foreground">L0 → L1</Label>
                       <Input
                         type="number"
                         step="0.05"
@@ -351,7 +354,7 @@ export default function Challenged() {
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-[9px] text-muted-foreground">L1 → L2</Label>
+                      <Label className="text-muted-foreground">L1 → L2</Label>
                       <Input
                         type="number"
                         step="0.05"
@@ -363,7 +366,7 @@ export default function Challenged() {
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-[9px] text-muted-foreground">L2 → L3</Label>
+                      <Label className="text-muted-foreground">L2 → L3</Label>
                       <Input
                         type="number"
                         step="0.05"
@@ -409,26 +412,26 @@ export default function Challenged() {
               </div>
             </CardHeader>
             <CardContent className="pt-6 flex justify-center">
-              <div className={`transition-all duration-500 ease-in-out overflow-hidden relative shadow-2xl ${
+              <div className={`transition-all duration-500 ease-in-out overflow-hidden relative ${
                 previewDevice === 'desktop' 
-                  ? 'w-full max-w-[900px] aspect-[16/10] border-4 border-foreground rounded-xl' 
-                  : 'w-[320px] aspect-[9/18] border-[8px] border-foreground rounded-[40px]'
+                  ? 'w-full max-w-225 aspect-[16/10] border-4 border-foreground rounded-xl' 
+                  : 'w-80 aspect-[9/18] border-[8px] border-foreground rounded-[40px]'
               } bg-muted`}>
                 {/* Mock Browser/Device Header */}
                 {previewDevice === 'desktop' ? (
-                  <div className="h-8 bg-slate-800 flex items-center px-4 gap-2">
+                  <div className="h-8 bg-muted flex items-center px-4 gap-2">
                     <div className="flex gap-1.5">
-                      <div className="w-2.5 h-2.5 rounded-full bg-red-500/80" />
-                      <div className="w-2.5 h-2.5 rounded-full bg-yellow-500/80" />
-                      <div className="w-2.5 h-2.5 rounded-full bg-green-500/80" />
+                      <div className="w-2.5 h-2.5 rounded-full bg-danger/80" />
+                      <div className="w-2.5 h-2.5 rounded-full bg-warning/80" />
+                      <div className="w-2.5 h-2.5 rounded-full bg-success/80" />
                     </div>
-                    <div className="flex-1 mx-4 h-5 bg-slate-700 rounded text-[9px] flex items-center px-3 text-slate-400 truncate">
+                    <div className="flex-1 mx-4 h-5 bg-muted rounded text-sm flex items-center px-3 text-muted-foreground truncate">
                       https://vibes-protected-site.com
                     </div>
                   </div>
                 ) : (
-                  <div className="h-12 bg-slate-800 flex items-center justify-center relative">
-                    <div className="w-20 h-4 bg-slate-900 rounded-full absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 border border-slate-700" />
+                  <div className="h-12 bg-muted flex items-center justify-center relative">
+                    <div className="w-20 h-4 bg-muted rounded-full absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 border border-border" />
                   </div>
                 )}
 
@@ -440,51 +443,51 @@ export default function Challenged() {
                       <div className="w-6 h-6 bg-[#2563eb] flex items-center justify-center flex-shrink-0">
                         <Shield className="w-3.5 h-3.5 text-white" />
                       </div>
-                      <span className="text-[11px] font-semibold text-white">Vibes WAF</span>
+                      <span className="text-xs font-semibold text-white">Vibes WAF</span>
                     </div>
                     <div className="flex items-center gap-1.5 px-2.5 py-1 border border-[#1a1a2e] bg-[#0a0a1a]">
                       <div className="w-1.5 h-1.5 rounded-full bg-[#ca8a04] animate-pulse" />
-                      <span className="text-[9px] font-medium text-[#ca8a04] uppercase tracking-wide">Verifying</span>
+                      <span className="text-sm font-medium text-[#ca8a04]">Verifying</span>
                     </div>
                   </div>
 
                   {/* Main — vertically centered, left-aligned content with max-width */}
                   <div className="flex items-center px-8">
                     <div className="w-full" style={{ maxWidth: '420px' }}>
-                      <p className="text-[9px] font-semibold text-[#525252] uppercase tracking-widest mb-4">Security Check</p>
+                      <p className="text-sm font-semibold text-[#525252] mb-4">Security Check</p>
                       <h2 className={`font-bold text-white mb-2 leading-tight tracking-tight ${previewDevice === 'desktop' ? 'text-2xl' : 'text-lg'}`}>
                         {formData.title || 'Verify you are human'}
                       </h2>
-                      <p className="text-[11px] text-[#737373] mb-5 leading-relaxed" style={{ maxWidth: '340px' }}>
+                      <p className="text-xs text-[#737373] mb-5 leading-relaxed" style={{ maxWidth: '340px' }}>
                         {formData.description || 'Slide the handle to the highlighted zone to prove you are not bot.'}
                       </p>
 
                       {/* Slider Box */}
                       <div className="p-3.5 border border-[#1f1f1f] bg-[#111] rounded-md mb-5">
-                        <p className="text-[8px] font-semibold text-[#525252] uppercase tracking-wider mb-2.5">Drag to the target zone</p>
-                        <div className="relative w-full h-[30px] rounded bg-[#0a0a0a] border border-[#2a2a2a] overflow-hidden">
+                        <p className="text-sm font-semibold text-[#525252] mb-2.5">Drag to the target zone</p>
+                        <div className="relative w-full h-7.5 rounded bg-[#0a0a0a] border border-[#2a2a2a] overflow-hidden">
                           <div className="absolute top-0 h-full w-[8%] left-[55%] bg-[rgba(37,99,235,0.08)] border-l-2 border-r-2 border-[rgba(37,99,235,0.3)]" />
-                          <div className="absolute top-[1px] left-[2px] w-[28px] h-[28px] bg-[#2563eb] rounded flex items-center justify-center">
+                          <div className="absolute top-px left-0.5 w-7 h-7 bg-[#2563eb] rounded flex items-center justify-center">
                             <ChevronRight className="w-3 h-3 text-white" />
                           </div>
                         </div>
-                        <p className="text-[9px] text-[#525252] mt-2.5 font-medium">Waiting for interaction...</p>
+                        <p className="text-sm text-[#525252] mt-2.5 font-medium">Waiting for interaction...</p>
                       </div>
 
                       {/* Divider + Meta */}
                       <div className="w-full h-px bg-[#1f1f1f] mb-4" />
                       <div className="flex items-start gap-8">
                         <div className="flex flex-col gap-1">
-                          <span className="text-[8px] font-semibold text-[#404040] uppercase tracking-wider">Host</span>
-                          <span className="text-[11px] text-[#737373] font-mono">example.com</span>
+                          <span className="text-sm font-semibold text-[#404040]">Host</span>
+                          <span className="text-xs text-[#737373] font-mono">example.com</span>
                         </div>
                         <div className="flex flex-col gap-1">
-                          <span className="text-[8px] font-semibold text-[#404040] uppercase tracking-wider">Challenge</span>
-                          <span className="text-[11px] text-[#737373] font-mono">Slider</span>
+                          <span className="text-sm font-semibold text-[#404040]">Challenge</span>
+                          <span className="text-xs text-[#737373] font-mono">Slider</span>
                         </div>
                         <div className="flex flex-col gap-1">
-                          <span className="text-[8px] font-semibold text-[#404040] uppercase tracking-wider">Status</span>
-                          <span className="text-[11px] text-[#737373] font-mono">Pending</span>
+                          <span className="text-sm font-semibold text-[#404040]">Status</span>
+                          <span className="text-xs text-[#737373] font-mono">Pending</span>
                         </div>
                       </div>
                     </div>
@@ -492,8 +495,8 @@ export default function Challenged() {
 
                   {/* Footer */}
                   <div className="flex items-center justify-between px-8 py-3.5 border-t border-[#1f1f1f]">
-                    <span className="text-[10px] text-[#404040]"></span>
-                    <span className="text-[10px] text-[#404040]">Protected by <span className="text-[#737373]">{formData.footer || 'Vibes WAF'}</span></span>
+                    <span className="text-sm text-[#404040]"></span>
+                    <span className="text-sm text-[#404040]">Protected by <span className="text-[#737373]">{formData.footer || 'Vibes WAF'}</span></span>
                   </div>
                 </div>
               </div>
@@ -517,7 +520,7 @@ export default function Challenged() {
                 onClick={() => handleTimeRangeChange('1d')}
                 className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
                   timeRange === '1d'
-                    ? 'btn-primary hover:opacity-90 shadow-none text-white'
+                    ? 'btn-primary hover:opacity-90 shadow-none text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted'
                 }`}
               >
@@ -527,7 +530,7 @@ export default function Challenged() {
                 onClick={() => handleTimeRangeChange('7d')}
                 className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
                   timeRange === '7d'
-                    ? 'btn-primary hover:opacity-90 shadow-none text-white'
+                    ? 'btn-primary hover:opacity-90 shadow-none text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted'
                 }`}
               >
@@ -537,7 +540,7 @@ export default function Challenged() {
                 onClick={() => handleTimeRangeChange('30d')}
                 className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
                   timeRange === '30d'
-                    ? 'btn-primary hover:opacity-90 shadow-none text-white'
+                    ? 'btn-primary hover:opacity-90 shadow-none text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground hover:bg-muted'
                 }`}
               >
@@ -551,12 +554,12 @@ export default function Challenged() {
             <Card className="shadow-none border-border">
               <CardContent className="pt-6">
                 <div className="flex items-center justify-between mb-2">
-                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Challenges Issued</p>
+                  <p className="text-xs font-medium text-muted-foreground">Challenges Issued</p>
                   <Activity className="w-4 h-4 icon-primary" />
                 </div>
                 <div className="flex items-end gap-2">
-                  <span className="text-xl font-bold text-foreground">{stats.total}</span>
-                  <span className="text-[11px] text-muted-foreground mb-1">Total Logs</span>
+                  <span className="text-xl font-medium text-foreground">{stats.total}</span>
+                  <span className="text-xs text-muted-foreground mb-1">Total Logs</span>
                 </div>
               </CardContent>
             </Card>
@@ -564,12 +567,12 @@ export default function Challenged() {
             <Card className="shadow-none border-border">
               <CardContent className="pt-6">
                 <div className="flex items-center justify-between mb-2">
-                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Solved (Est.)</p>
+                  <p className="text-xs font-medium text-muted-foreground">Solved (Est.)</p>
                   <CheckCircle2 className="w-4 h-4 icon-success" />
                 </div>
                 <div className="flex items-end gap-2">
-                  <span className="text-xl font-bold text-foreground">{stats.solved}</span>
-                  <span className="text-[11px] text-muted-foreground mb-1 font-medium">{typeof stats.rate === 'number' ? stats.rate.toFixed(1) : stats.rate}% Rate</span>
+                  <span className="text-xl font-medium text-foreground">{stats.solved}</span>
+                  <span className="text-xs text-muted-foreground mb-1 font-medium">{typeof stats.rate === 'number' ? stats.rate.toFixed(1) : stats.rate}% Rate</span>
                 </div>
               </CardContent>
             </Card>
@@ -577,12 +580,12 @@ export default function Challenged() {
             <Card className="shadow-none border-border">
               <CardContent className="pt-6">
                 <div className="flex items-center justify-between mb-2">
-                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Bounced / Failed</p>
+                  <p className="text-xs font-medium text-muted-foreground">Bounced / Failed</p>
                   <XCircle className="w-4 h-4 icon-danger" />
                 </div>
                 <div className="flex items-end gap-2">
-                  <span className="text-xl font-bold text-foreground">{stats.failed}</span>
-                  <span className="text-[11px] text-muted-foreground mb-1">Dropped Requests</span>
+                  <span className="text-xl font-medium text-foreground">{stats.failed}</span>
+                  <span className="text-xs text-muted-foreground mb-1">Dropped Requests</span>
                 </div>
               </CardContent>
             </Card>
@@ -590,12 +593,12 @@ export default function Challenged() {
             <Card className="shadow-none border-border">
               <CardContent className="pt-6">
                 <div className="flex items-center justify-between mb-2">
-                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Avg. Solve Time</p>
+                  <p className="text-xs font-medium text-muted-foreground">Avg. Solve Time</p>
                   <Clock className="w-4 h-4 icon-warning" />
                 </div>
                 <div className="flex items-end gap-2">
-                  <span className="text-xl font-bold text-foreground">3.4</span>
-                  <span className="text-[11px] text-muted-foreground mb-1">Seconds</span>
+                  <span className="text-xl font-medium text-foreground">3.4</span>
+                  <span className="text-xs text-muted-foreground mb-1">Seconds</span>
                 </div>
               </CardContent>
             </Card>
@@ -622,13 +625,13 @@ export default function Challenged() {
               <Table>
                 <TableHeader>
                   <TableRow className="bg-muted/50 hover:bg-muted/50 border-border/50">
-                    <TableHead className="w-[180px] h-10 text-[10px] font-bold text-muted-foreground uppercase tracking-wider pl-6">Timestamp</TableHead>
-                    <TableHead className="h-10 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">IP Address</TableHead>
-                    <TableHead className="h-10 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Target Host</TableHead>
-                    <TableHead className="h-10 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Reason</TableHead>
-                    <TableHead className="h-10 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Status</TableHead>
-                    <TableHead className="h-10 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Action</TableHead>
-                    <TableHead className="h-10 text-[10px] font-bold text-muted-foreground uppercase tracking-wider pr-6">User-Agent</TableHead>
+                    <TableHead className="w-45 h-10 text-sm font-semibold text-muted-foreground pl-6">Timestamp</TableHead>
+                    <TableHead className="h-10 text-sm font-semibold text-muted-foreground">IP Address</TableHead>
+                    <TableHead className="h-10 text-sm font-semibold text-muted-foreground">Target Host</TableHead>
+                    <TableHead className="h-10 text-sm font-semibold text-muted-foreground">Reason</TableHead>
+                    <TableHead className="h-10 text-sm font-semibold text-muted-foreground">Status</TableHead>
+                    <TableHead className="h-10 text-sm font-semibold text-muted-foreground">Action</TableHead>
+                    <TableHead className="h-10 text-sm font-semibold text-muted-foreground pr-6">User-Agent</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -637,7 +640,7 @@ export default function Challenged() {
                       <TableCell colSpan={7} className="h-32 text-center">
                         <div className="flex flex-col items-center gap-2">
                           <div className="animate-spin rounded-full h-5 w-5 border-2 border-muted border-t-foreground" />
-                          <span className="text-xs text-muted-foreground font-medium tracking-wide uppercase">Streaming Logs...</span>
+                          <span className="text-xs text-muted-foreground font-medium">Streaming Logs...</span>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -646,22 +649,22 @@ export default function Challenged() {
                       <TableRow key={idx} className="hover:bg-muted/30 transition-colors border-border/50 group">
                         <TableCell className="py-3 pl-6">
                           <div className="flex flex-col">
-                            <span className="text-[11px] font-medium text-foreground">{new Date(log.ts).toLocaleTimeString()}</span>
-                            <span className="text-[10px] text-muted-foreground">{new Date(log.ts).toLocaleDateString()}</span>
+                            <span className="text-xs font-medium text-foreground">{new Date(log.ts).toLocaleTimeString()}</span>
+                            <span className="text-sm text-muted-foreground">{new Date(log.ts).toLocaleDateString()}</span>
                           </div>
                         </TableCell>
                         <TableCell className="py-3">
                           <div className="flex items-center gap-2">
-                            <span className="text-[11px] font-mono font-semibold text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                            <span className="text-xs font-mono font-semibold text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
                               {log.ip}
                             </span>
                           </div>
                         </TableCell>
                         <TableCell className="py-3">
-                          <span className="text-[11px] font-medium text-muted-foreground">{log.host}</span>
+                          <span className="text-xs font-medium text-muted-foreground">{log.host}</span>
                         </TableCell>
                         <TableCell className="py-3">
-                          <Badge variant="outline" className="bg-muted text-muted-foreground border-border font-bold text-[9px] uppercase tracking-tighter">
+                          <Badge variant="outline" className="bg-muted text-muted-foreground border-border tracking-tighter">
                             {log.reason || 'BOT_SUSPECT'}
                           </Badge>
                         </TableCell>
@@ -669,27 +672,27 @@ export default function Challenged() {
                           {log.action === 'challenge_solved' ? (
                             <div className="flex items-center gap-1.5">
                               <CheckCircle2 className="w-3 h-3 icon-success" />
-                              <span className="text-[10px] font-bold text-green-600">Solved</span>
+                              <span className="text-sm font-medium text-success">Solved</span>
                             </div>
                           ) : log.action === 'challenge_failed' ? (
                             <div className="flex items-center gap-1.5">
                               <XCircle className="w-3 h-3 icon-danger" />
-                              <span className="text-[10px] font-bold text-red-500">Failed</span>
+                              <span className="text-sm font-medium text-danger">Failed</span>
                             </div>
                           ) : (
                             <div className="flex items-center gap-1.5">
                               <Clock className="w-3 h-3 icon-warning" />
-                              <span className="text-[10px] font-bold text-amber-600">Issued</span>
+                              <span className="text-sm font-medium text-warning">Issued</span>
                             </div>
                           )}
                         </TableCell>
                         <TableCell className="py-3">
-                          <Badge className="bg-foreground text-background border-none font-bold text-[9px] uppercase">
-                            CHALLENGE
+                          <Badge className="bg-foreground text-background border-none ">
+                            Challenge
                           </Badge>
                         </TableCell>
                         <TableCell className="py-3 pr-6">
-                          <div className="max-w-[180px] truncate text-[10px] text-muted-foreground italic" title={log.ua}>
+                          <div className="max-w-45 truncate text-sm text-muted-foreground italic" title={log.ua}>
                             {log.ua}
                           </div>
                         </TableCell>
@@ -707,14 +710,14 @@ export default function Challenged() {
             </CardContent>
             {filteredLogs.length > 0 && (
               <div className="px-6 py-4 border-t border-border/50 bg-muted/30 flex items-center justify-between">
-                <p className="text-[11px] text-muted-foreground">
-                  Showing <span className="text-foreground font-medium">{Math.min(filteredLogs.length, (logPage - 1) * logsPerPage + 1)}</span> to <span className="text-foreground font-medium">{Math.min(filteredLogs.length, logPage * logsPerPage)}</span> of <span className="text-foreground font-bold">{filteredLogs.length}</span>
+                <p className="text-xs text-muted-foreground">
+                  Showing <span className="text-foreground font-medium">{Math.min(filteredLogs.length, (logPage - 1) * logsPerPage + 1)}</span> to <span className="text-foreground font-medium">{Math.min(filteredLogs.length, logPage * logsPerPage)}</span> of <span className="text-foreground font-medium">{filteredLogs.length}</span>
                 </p>
                 <div className="flex items-center gap-2">
                   <Button
                     variant="outline"
                     size="sm"
-                    className="h-8 text-[11px] px-3 border-border"
+                    className="h-8 text-xs px-3 border-border"
                     disabled={logPage === 1}
                     onClick={() => setLogPage(prev => prev - 1)}
                   >
@@ -722,14 +725,14 @@ export default function Challenged() {
                     Previous
                   </Button>
                   <div className="flex items-center gap-1 px-3 h-8 bg-background border border-border rounded-md">
-                    <span className="text-xs font-bold text-foreground">{logPage}</span>
+                    <span className="text-xs font-medium text-foreground">{logPage}</span>
                     <span className="text-xs text-muted-foreground/50">/</span>
                     <span className="text-xs font-medium text-muted-foreground">{totalLogPages}</span>
                   </div>
                   <Button
                     variant="outline"
                     size="sm"
-                    className="h-8 text-[11px] px-3 border-border"
+                    className="h-8 text-xs px-3 border-border"
                     disabled={logPage === totalLogPages}
                     onClick={() => setLogPage(prev => prev + 1)}
                   >

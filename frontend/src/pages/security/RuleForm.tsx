@@ -230,7 +230,7 @@ export default function RuleForm() {
                     type="button"
                     onClick={() => setBuilderMode('visual')}
                     className={`px-3 py-1 text-xs font-medium rounded-l transition-colors ${builderMode === 'visual'
-                      ? 'btn-primary text-white'
+                      ? 'btn-primary text-primary-foreground'
                       : 'text-muted-foreground hover:bg-muted'
                       }`}
                   >
@@ -241,7 +241,7 @@ export default function RuleForm() {
                     type="button"
                     onClick={() => setBuilderMode('raw')}
                     className={`px-3 py-1 text-xs font-medium rounded-r transition-colors ${builderMode === 'raw'
-                      ? 'btn-primary text-white'
+                      ? 'btn-primary text-primary-foreground'
                       : 'text-muted-foreground hover:bg-muted'
                       }`}
                   >
@@ -285,7 +285,7 @@ export default function RuleForm() {
             {/* Expression Preview */}
             {builderMode === 'visual' && currentExpression && (
               <div className="space-y-1">
-                <Label className="text-xs text-muted-foreground">Preview:</Label>
+                <Label className="text-muted-foreground">Preview:</Label>
                 <div className="bg-secondary/50 p-3 rounded border border-border">
                   <code className="text-sm font-mono">{currentExpression}</code>
                 </div>

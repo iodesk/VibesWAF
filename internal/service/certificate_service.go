@@ -27,7 +27,7 @@ func NewCertificateService(repo *repository.CertificateRepository, acmeService *
 	if certDir == "" {
 		certDir = "/opt/certs"
 	}
-	
+
 	return &CertificateService{
 		repo:        repo,
 		acmeService: acmeService,
@@ -127,7 +127,8 @@ func (s *CertificateService) IssueDomain(domain, appID string) error {
 	return nil
 }
 
-func (s *CertificateService) RenewCertificate(domain string) error {	if s.acmeService == nil {
+func (s *CertificateService) RenewCertificate(domain string) error {
+	if s.acmeService == nil {
 		return fmt.Errorf("ACME service not available - acme.sh not installed")
 	}
 
@@ -173,7 +174,7 @@ func (s *CertificateService) ValidateCertificate(domain string) (*model.Certific
 
 	// Check if certificate files exist
 	certPath := fmt.Sprintf("%s/%s/fullchain.pem", s.certDir, domain)
-	
+
 	if _, err := os.Stat(certPath); err != nil {
 		return nil, fmt.Errorf("certificate not found on filesystem")
 	}
@@ -291,7 +292,7 @@ func (s *CertificateService) BulkDeleteCertificates(domains []string) (int, erro
 
 func (s *CertificateService) SyncFromACME(domain, appID string) error {
 	config.GetAppConfig().LogDebug("[CertService] Syncing certificate for domain: %s", domain)
-	
+
 	certPath := fmt.Sprintf("%s/%s/fullchain.pem", s.certDir, domain)
 	keyPath := fmt.Sprintf("%s/%s/key.pem", s.certDir, domain)
 
@@ -345,7 +346,7 @@ func (s *CertificateService) SyncFromACME(domain, appID string) error {
 	if err != nil {
 		// Create new certificate record
 		config.GetAppConfig().LogDebug("[CertService] Creating new certificate record for %s", domain)
-		
+
 		cert = &model.Certificate{
 			Domain:          domain,
 			AppID:           appID,
@@ -369,7 +370,7 @@ func (s *CertificateService) SyncFromACME(domain, appID string) error {
 	} else {
 		// Update existing certificate record
 		config.GetAppConfig().LogDebug("[CertService] Updating existing certificate record for %s", domain)
-		
+
 		cert.Status = s.determineStatus(expiryDate)
 		cert.Issuer = issuer
 		cert.ExpiresAt = expiryDate
@@ -389,7 +390,7 @@ func (s *CertificateService) SyncFromACME(domain, appID string) error {
 
 func (s *CertificateService) SyncAllFromFilesystem() error {
 	config.GetAppConfig().LogInfo("[CertService] Starting filesystem sync from: %s", s.certDir)
-	
+
 	entries, err := os.ReadDir(s.certDir)
 	if err != nil {
 		config.GetAppConfig().LogError("[CertService] Failed to read cert directory %s: %v", s.certDir, err)
@@ -400,7 +401,7 @@ func (s *CertificateService) SyncAllFromFilesystem() error {
 
 	synced := 0
 	skipped := 0
-	
+
 	for _, entry := range entries {
 		if !entry.IsDir() {
 			continue
@@ -408,20 +409,20 @@ func (s *CertificateService) SyncAllFromFilesystem() error {
 
 		domain := entry.Name()
 		config.GetAppConfig().LogDebug("[CertService] Processing domain: %s", domain)
-		
+
 		// Check if certificate files exist
 		certPath := fmt.Sprintf("%s/%s/fullchain.pem", s.certDir, domain)
 		keyPath := fmt.Sprintf("%s/%s/key.pem", s.certDir, domain)
-		
+
 		certInfo, certErr := os.Stat(certPath)
 		keyInfo, keyErr := os.Stat(keyPath)
-		
+
 		if certErr != nil || keyErr != nil {
 			config.GetAppConfig().LogDebug("[CertService] Skipping %s: missing certificate files (cert: %v, key: %v)", domain, certErr, keyErr)
 			skipped++
 			continue
 		}
-		
+
 		if certInfo.Size() == 0 || keyInfo.Size() == 0 {
 			config.GetAppConfig().LogDebug("[CertService] Skipping %s: empty certificate files", domain)
 			skipped++
@@ -556,7 +557,7 @@ func (s *CertificateService) determineStatus(expiresAt time.Time) string {
 
 func (s *CertificateService) getCertificateIssuer(domain string) (string, error) {
 	certPath := fmt.Sprintf("%s/%s/fullchain.pem", s.certDir, domain)
-	
+
 	config.GetAppConfig().LogDebug("[CertService] Getting issuer for %s from %s", domain, certPath)
 
 	cmd := exec.Command("openssl", "x509", "-issuer", "-noout", "-in", certPath)

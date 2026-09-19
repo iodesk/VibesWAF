@@ -9,16 +9,13 @@ import (
 	"github.com/iodesk/VibesWAF/internal/domain/app"
 )
 
-
 type appRepository struct {
 	db *sql.DB
 }
 
-
 func NewAppRepository(db *sql.DB) AppRepository {
 	return &appRepository{db: db}
 }
-
 
 func (r *appRepository) Create(a *app.App) error {
 	query := `
@@ -44,7 +41,6 @@ func (r *appRepository) Create(a *app.App) error {
 
 	return nil
 }
-
 
 func (r *appRepository) Update(a *app.App) error {
 	query := `
@@ -79,7 +75,6 @@ func (r *appRepository) Update(a *app.App) error {
 	return nil
 }
 
-
 func (r *appRepository) Delete(id string) error {
 	query := `DELETE FROM applications WHERE app_id = $1`
 
@@ -100,11 +95,10 @@ func (r *appRepository) Delete(id string) error {
 	return nil
 }
 
-
 func (r *appRepository) GetByID(id string) (*app.App, error) {
 	query := `
 		SELECT 
-			app_id, domain, config, under_attack_mode, created_at, updated_at
+			app_id, domain, config, enabled, under_attack_mode, created_at, updated_at
 		FROM applications
 		WHERE app_id = $1
 	`
@@ -112,7 +106,7 @@ func (r *appRepository) GetByID(id string) (*app.App, error) {
 	var a app.App
 	var configBytes []byte
 	err := r.db.QueryRow(query, id).Scan(
-		&a.ID, &a.Domain, &configBytes, &a.UnderAttackMode, &a.CreatedAt, &a.UpdatedAt,
+		&a.ID, &a.Domain, &configBytes, &a.Enabled, &a.UnderAttackMode, &a.CreatedAt, &a.UpdatedAt,
 	)
 
 	if err == sql.ErrNoRows {
@@ -131,11 +125,10 @@ func (r *appRepository) GetByID(id string) (*app.App, error) {
 	return &a, nil
 }
 
-
 func (r *appRepository) GetByDomain(domain string) (*app.App, error) {
 	query := `
 		SELECT 
-			app_id, domain, config, under_attack_mode, created_at, updated_at
+			app_id, domain, config, enabled, under_attack_mode, created_at, updated_at
 		FROM applications
 		WHERE domain = $1
 	`
@@ -143,7 +136,7 @@ func (r *appRepository) GetByDomain(domain string) (*app.App, error) {
 	var a app.App
 	var configBytes []byte
 	err := r.db.QueryRow(query, domain).Scan(
-		&a.ID, &a.Domain, &configBytes, &a.UnderAttackMode, &a.CreatedAt, &a.UpdatedAt,
+		&a.ID, &a.Domain, &configBytes, &a.Enabled, &a.UnderAttackMode, &a.CreatedAt, &a.UpdatedAt,
 	)
 
 	if err == sql.ErrNoRows {
@@ -162,11 +155,10 @@ func (r *appRepository) GetByDomain(domain string) (*app.App, error) {
 	return &a, nil
 }
 
-
 func (r *appRepository) ListAll() ([]*app.App, error) {
 	query := `
 		SELECT 
-			app_id, domain, config, under_attack_mode, created_at, updated_at
+			app_id, domain, config, enabled, under_attack_mode, created_at, updated_at
 		FROM applications
 		ORDER BY created_at DESC
 	`
@@ -183,7 +175,7 @@ func (r *appRepository) ListAll() ([]*app.App, error) {
 		var a app.App
 		var configBytes []byte
 		if err := rows.Scan(
-			&a.ID, &a.Domain, &configBytes, &a.UnderAttackMode, &a.CreatedAt, &a.UpdatedAt,
+			&a.ID, &a.Domain, &configBytes, &a.Enabled, &a.UnderAttackMode, &a.CreatedAt, &a.UpdatedAt,
 		); err != nil {
 			continue
 		}
@@ -198,6 +190,11 @@ func (r *appRepository) ListAll() ([]*app.App, error) {
 	return apps, nil
 }
 
+func (r *appRepository) SetEnabled(appID string, enabled bool) error {
+	query := `UPDATE applications SET enabled = $1, updated_at = NOW() WHERE app_id = $2`
+	_, err := r.db.Exec(query, enabled, appID)
+	return err
+}
 
 func (r *appRepository) ToggleUnderAttackMode(appID string, enabled bool) error {
 	query := `UPDATE applications SET under_attack_mode = $1, updated_at = NOW() WHERE app_id = $2`

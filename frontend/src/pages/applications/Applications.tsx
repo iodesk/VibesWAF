@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useApps, useDeleteApp, useToggleUnderAttackMode } from '@/hooks/useApi'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { useApps, useDeleteApp, useToggleUnderAttackMode, useSetAppEnabled } from '@/hooks/useApi'
+import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog'
 import { useToast } from '@/components/ui/toast'
-import { Plus, Trash2, SquarePen, Globe, Server, ArrowRightLeft, Shield, RefreshCw, ExternalLink, Zap } from 'lucide-react'
+import { Plus, Trash2, SquarePen, Globe, Server, ArrowRightLeft, Shield, ExternalLink, Zap } from 'lucide-react'
 import type { App } from '@/lib/api-client'
 
 function isStreamApp(app: App): boolean {
@@ -15,16 +15,27 @@ function isStreamApp(app: App): boolean {
     (app.config.upstreams[0].scheme === 'tcp' || app.config.upstreams[0].scheme === 'udp')
 }
 
-function HealthBadge({ app }: { app: App }) {
-  if (!app.config.health_check?.enabled) return null
-  const total = app.config.upstreams?.filter(u => u.enabled).length || 0
-  const unhealthy = app.config.upstreams?.filter(u => u.enabled && u.healthy === false).length || 0
-  const allUp = unhealthy === 0
+function HealthIndicator({ app }: { app: App }) {
+  if (!app.config.health_check?.enabled) {
+    return <span className="text-muted-foreground">—</span>
+  }
+
+  const upstreams = app.config.upstreams?.filter(u => u.enabled) || []
+  const total = upstreams.length
+  const up = upstreams.filter(u => u.healthy === true).length
+  const down = upstreams.some(u => u.healthy === false)
+
+  const dot = down
+    ? 'bg-danger'
+    : total > 0 && up === total
+      ? 'bg-success animate-pulse motion-reduce:animate-none'
+      : 'bg-muted-foreground/40'
+
   return (
-    <Badge variant={allUp ? 'outline' : 'destructive'} className="text-[10px] font-bold">
-      <RefreshCw className={`w-3 h-3 mr-1 ${allUp ? '' : 'animate-spin'}`} />
-      {allUp ? `${total}/${total} Healthy` : `${total - unhealthy}/${total} Healthy`}
-    </Badge>
+    <span className="inline-flex items-center gap-1.5">
+      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dot}`} />
+      <span className="text-xs text-muted-foreground">{up}/{total}</span>
+    </span>
   )
 }
 
@@ -33,6 +44,7 @@ export default function Applications() {
   const { data: apps, isLoading, error } = useApps()
   const deleteApp = useDeleteApp()
   const toggleUnderAttack = useToggleUnderAttackMode()
+  const setAppEnabled = useSetAppEnabled()
   const { addToast } = useToast()
 
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
@@ -52,6 +64,13 @@ export default function Applications() {
     } catch (err: any) {
       addToast(err?.message || 'Failed to delete application', 'error')
     }
+  }
+
+  const handleToggleEnabled = (app: App, enabled: boolean) => {
+    setAppEnabled.mutate({ appId: app.id, enabled }, {
+      onSuccess: () => addToast(enabled ? `${app.domain} enabled` : `${app.domain} disabled`, 'success'),
+      onError: (err: Error) => addToast(err.message || 'Failed to update application', 'error'),
+    })
   }
 
   const handleToggleAttack = async (app: App, enabled: boolean) => {
@@ -74,146 +93,182 @@ export default function Applications() {
   if (error) {
     return (
       <div className="flex items-center justify-center h-64">
-        <p className="text-red-500 text-sm">Failed to load applications.</p>
+        <p className="text-danger text-sm">Failed to load applications.</p>
       </div>
     )
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-foreground">Applications</h1>
           <p className="text-sm text-muted-foreground mt-1">Manage protected domains and upstream servers.</p>
         </div>
-        <Button onClick={() => navigate('/applications/create')} className="shadow-none">
-          <Plus className="w-4 h-4 mr-2" /> Add Application
+        <Button onClick={() => navigate('/applications/create')} className="shadow-none w-full sm:w-auto">
+          <Plus className="w-4 h-4 mr-2" /> Add App
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {apps && apps.length > 0 ? (
-          apps.map((app) => {
-            const stream = isStreamApp(app)
-            const scheme = stream ? app.config.upstreams[0].scheme.toUpperCase() : null
-            const linkHref = stream
-              ? `https://${app.domain}:${app.config.listen_port || '?'}`
-              : `https://${app.domain}`
+      {apps && apps.length > 0 ? (
+        <Card className="overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-200 text-sm">
+              <thead>
+                <tr className="bg-muted border-b border-border">
+                  <th className="text-left px-6 py-3.5 text-xs font-semibold text-muted-foreground">Domain</th>
+                  <th className="text-left px-6 py-3.5 text-xs font-semibold text-muted-foreground">Mode</th>
+                  <th className="text-left px-6 py-3.5 text-xs font-semibold text-muted-foreground">Upstreams</th>
+                  <th className="text-left px-6 py-3.5 text-xs font-semibold text-muted-foreground">Health</th>
+                  <th className="text-left px-6 py-3.5 text-xs font-semibold text-muted-foreground">Status</th>
+                  <th className="text-left px-6 py-3.5 text-xs font-semibold text-muted-foreground">Under Attack</th>
+                  <th className="text-right px-6 py-3.5 text-xs font-semibold text-muted-foreground">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {apps.map((app) => {
+                  const stream = isStreamApp(app)
+                  const scheme = stream ? app.config.upstreams[0].scheme.toUpperCase() : 'HTTP'
+                  const linkHref = stream
+                    ? `https://${app.domain}:${app.config.listen_port || '?'}`
+                    : `https://${app.domain}`
 
-            return (
-              <Card key={app.id} className="shadow-none border-border hover:border-primary/30 transition-colors">
-                <CardHeader className="pb-3">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-sm font-bold flex items-center gap-2">
-                      {stream ? (
-                        <Zap className="w-4 h-4 text-orange-500" />
-                      ) : (
-                        <Globe className="w-4 h-4 text-muted-foreground" />
-                      )}
-                      {app.domain}
-                      {stream ? (
-                        <Badge className="text-[9px] font-mono font-bold bg-orange-500/10 text-orange-600 border-orange-500/20 ml-1">
-                          {scheme}
-                        </Badge>
-                      ) : null}
-                      <a
-                        href={linkHref}
-                        target={stream ? undefined : '_blank'}
-                        rel={stream ? undefined : 'noopener noreferrer'}
-                        className="text-muted-foreground hover:text-foreground transition-colors"
-                        onClick={(e) => e.stopPropagation()}
-                        title={stream ? `Stream port: ${app.config.listen_port || 'auto'}` : undefined}
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                      </a>
-                    </CardTitle>
-                  </div>
-                  {stream ? (
-                    <div className="flex items-center gap-2 text-[10px] text-muted-foreground mt-1 font-mono">
-                      <Zap className="w-3 h-3 text-orange-500" />
-                      <span className="text-orange-600 font-bold">{app.domain}:{app.config.listen_port || 'auto'}</span>
-                    </div>
-                  ) : (
-                    <div className="flex items-center gap-2 text-[10px] text-muted-foreground mt-1">
-                      <Server className="w-3 h-3" />
-                      <span>{app.config.upstreams?.length || 0} upstream(s)</span>
-                      <ArrowRightLeft className="w-3 h-3 ml-1" />
-                      <span>{app.config.lb_method}</span>
-                    </div>
-                  )}
-                </CardHeader>
-                <CardContent className="flex flex-col gap-3">
-                  {/* Badges */}
-                  <div className="flex flex-wrap gap-2 pt-2">
-                    <HealthBadge app={app} />
-                    {app.under_attack_mode && (
-                      <Badge className="action-block border-none text-[10px] font-bold animate-pulse">
-                        {'\u{1F6E1}\uFE0F'} UNDER ATTACK
-                      </Badge>
-                    )}
-                  </div>
+                  return (
+                    <tr key={app.id} className="hover:bg-muted/50 transition-colors">
+                      <td className="px-6 py-3.5">
+                        <div className="flex items-center gap-2">
+                          {stream ? (
+                            <Zap className="w-3.5 h-3.5 text-warning shrink-0" />
+                          ) : (
+                            <Globe className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                          )}
+                          <button
+                            onClick={() => navigate(`/applications/edit/${app.id}`)}
+                            className="text-sm font-medium text-foreground hover:text-primary transition-colors truncate"
+                          >
+                            {app.domain}
+                          </button>
+                          {stream && (
+                            <span className="font-mono text-xs text-warning shrink-0">
+                              :{app.config.listen_port || 'auto'}
+                            </span>
+                          )}
+                          <a
+                            href={linkHref}
+                            target={stream ? undefined : '_blank'}
+                            rel={stream ? undefined : 'noopener noreferrer'}
+                            className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
+                            title={stream ? `Stream port: ${app.config.listen_port || 'auto'}` : undefined}
+                          >
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        </div>
+                      </td>
 
-                  {/* Under Attack toggle */}
-                  <div className="flex items-center justify-between py-2 border-t border-border">
-                    <div className="flex items-center gap-2">
-                      <Shield className="w-3.5 h-3.5 text-muted-foreground" />
-                      <span className="text-[11px] text-muted-foreground font-medium">Under Attack Mode</span>
-                    </div>
-                    <div title={isStreamApp(app) ? 'Under Attack mode requires HTTP mode. Not available for TCP/UDP applications.' : undefined}>
-                      <Switch
-                        checked={app.under_attack_mode}
-                        disabled={isStreamApp(app)}
-                        onCheckedChange={(checked) => handleToggleAttack(app, checked)}
-                      />
-                    </div>
-                  </div>
+                      <td className="px-6 py-3.5">
+                        {stream ? (
+                          <Badge className=" font-mono bg-warning/10 text-warning border-warning/20">
+                            {scheme}
+                          </Badge>
+                        ) : (
+                          <Badge className=" font-mono bg-primary/10 text-primary border-primary/20">
+                            {scheme}
+                          </Badge>
+                        )}
+                      </td>
 
-                  {/* Actions */}
-                  <div className="flex gap-2 pt-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="flex-1 border-border text-foreground font-bold text-xs"
-                      onClick={() => navigate(`/applications/edit/${app.id}`)}
-                    >
-                      <SquarePen className="w-3.5 h-3.5 mr-2" />
-                      Edit
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="border-border text-red-500 hover:text-red-600 font-bold text-xs"
-                      onClick={() => handleDelete(app)}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            )
-          })
-        ) : (
-          <Card className="col-span-full border-dashed border-2 border-border shadow-none">
-            <CardContent className="text-center py-16">
-              <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
-                <Globe className="w-6 h-6 icon-neutral" />
-              </div>
-              <p className="text-sm font-medium text-foreground mb-4">No applications configured yet</p>
-              <Button size="sm" onClick={() => navigate('/applications/create')} className="shadow-none">
-                <Plus className="w-4 h-4 mr-2" /> Add Your First Application
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-      </div>
+                      <td className="px-6 py-3.5">
+                        <span className="flex items-center gap-1.5 text-xs text-muted-foreground font-mono">
+                          <Server className="w-3 h-3" />
+                          {app.config.upstreams?.length || 0}
+                          <ArrowRightLeft className="w-3 h-3 ml-1" />
+                          {app.config.lb_method}
+                        </span>
+                      </td>
 
-      {/* Delete Dialog */}
+                      <td className="px-6 py-3.5 text-xs">
+                        <HealthIndicator app={app} />
+                      </td>
+
+                      <td className="px-6 py-3.5">
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            checked={app.enabled}
+                            onCheckedChange={(checked) => handleToggleEnabled(app, checked)}
+                          />
+                          <span className={`text-xs ${app.enabled ? 'text-success' : 'text-muted-foreground'}`}>
+                            {app.enabled ? 'Active' : 'Disabled'}
+                          </span>
+                        </div>
+                      </td>
+
+                      <td className="px-6 py-3.5">
+                        <div className="flex items-center gap-2.5">
+                          <div title={stream ? 'Under Attack mode requires HTTP mode. Not available for TCP/UDP applications.' : undefined}>
+                            <Switch
+                              checked={app.under_attack_mode}
+                              disabled={stream}
+                              onCheckedChange={(checked) => handleToggleAttack(app, checked)}
+                            />
+                          </div>
+                          <Shield className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                          {app.under_attack_mode && (
+                            <Badge className="action-block border-none animate-pulse">
+                              Under Attack
+                            </Badge>
+                          )}
+                        </div>
+                      </td>
+
+                      <td className="px-6 py-3.5">
+                        <div className="flex items-center justify-end gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="px-2 border-border text-foreground"
+                            onClick={() => navigate(`/applications/edit/${app.id}`)}
+                            title="Edit"
+                          >
+                            <SquarePen className="w-3.5 h-3.5" />
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="px-2 border-border text-danger hover:text-danger"
+                            onClick={() => handleDelete(app)}
+                            title="Delete"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      ) : (
+        <Card className="border-dashed border-2 border-border shadow-none">
+          <CardContent className="text-center py-16">
+            <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
+              <Globe className="w-6 h-6 icon-neutral" />
+            </div>
+            <p className="text-sm font-medium text-foreground mb-4">No applications configured yet</p>
+            <Button size="sm" onClick={() => navigate('/applications/create')} className="shadow-none">
+              <Plus className="w-4 h-4 mr-2" /> Add Your First Application
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
       <Dialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
             <DialogTitle className="text-lg font-bold text-foreground">Delete Application</DialogTitle>
             <DialogDescription className="text-sm">
-              Are you sure you want to delete <span className="font-bold text-foreground">{selectedApp?.domain}</span>? This action cannot be undone and will stop protection for this domain.
+              Are you sure you want to delete <span className="font-medium text-foreground">{selectedApp?.domain}</span>? This action cannot be undone and will stop protection for this domain.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="mt-4">

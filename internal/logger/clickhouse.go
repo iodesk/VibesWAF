@@ -8,7 +8,8 @@ import (
 )
 
 type LogEntry struct {
-	TS time.Time
+	TS      time.Time
+	EventID string
 
 	IP   string
 	Host string
@@ -22,6 +23,7 @@ type LogEntry struct {
 	Latency         int
 	PipelineLatency int
 	UpstreamLatency int
+	LocalLatency    int
 
 	AppID string
 
@@ -35,6 +37,24 @@ type LogEntry struct {
 	CacheHit bool
 
 	PipelineTrace string
+	Score         int
+}
+
+const NoScore = -1
+
+func LocalLatency(total, pipeline, upstream time.Duration) int {
+	residual := total - pipeline - upstream
+	if residual < 0 {
+		return 0
+	}
+	return int(residual.Milliseconds())
+}
+
+func logScore(score int) int32 {
+	if score <= 0 {
+		return NoScore
+	}
+	return int32(score)
 }
 
 type Clickhouse struct {

@@ -9,7 +9,7 @@ Only runs when Phase 1 did NOT set `HardDecision = true`.
 ## Handler Order
 
 ```
-IPReputation → BotDetection → WAFEngine → ProtocolAnomaly → Trust
+IPReputation → BotDetection → WAFEngine → ProtocolAnomaly → TrustedHistory → StableSession → Trust
 ```
 
 Each handler: `ctx.AddScore(category, rule, points)`
@@ -24,7 +24,7 @@ Each handler: `ctx.AddScore(category, rule, points)`
 | `bot_detection` | BotDetectionHandler | Positive | Header + behavioral analysis |
 | `waf_anomaly` | WAFEngineHandler | Positive | OWASP CRS anomaly score |
 | `protocol_anomaly` | ProtocolAnomalyHandler | Positive | HTTP/cookie/JA4 inconsistencies |
-| `trust` | TrustScorer | **Negative** | Reduction for verified challenge solvers |
+| `trust` | TrustScorer, TrustedHistoryScorer, StableSessionScorer | **Negative** | Reduction for verified solvers, trusted history, stable sessions |
 
 ---
 
@@ -50,10 +50,10 @@ raw_score → × multiplier → cap(max_score) → contribute to total
 
 | Category | Enabled | MaxScore | Multiplier |
 |----------|---------|----------|------------|
-| ip_reputation | ✓ | 25 | 1.0 |
-| bot_detection | ✓ | 30 | 1.0 |
-| waf_anomaly | ✓ | 40 | 1.0 |
-| protocol_anomaly | ✓ | 25 | 1.0 |
+| ip_reputation | ✓ | 30 | 1.0 |
+| bot_detection | ✓ | 35 | 1.0 |
+| waf_anomaly | ✓ | 40 | 1.5 |
+| protocol_anomaly | ✓ | 35 | 1.0 |
 
 ### Display Format in Logs
 
@@ -188,18 +188,54 @@ Detects HTTP protocol inconsistencies, cookie manipulation, and TLS fingerprint 
 
 Applied **only** when `ChallengePassed = true`.
 
-Uses trust level from challenge trajectory analysis (level 0–3):
-
-| Level | Confidence | Reduction | Meaning |
-|-------|-----------|-----------|---------|
-| 0 | 0.00–0.39 | 0 | Solved but suspicious |
-| 1 | 0.40–0.59 | -5 | Basic verification |
-| 2 | 0.60–0.79 | -10 | Natural interaction |
-| 3 | 0.80–1.00 | -15 | High confidence human |
-
-Configurable from dashboard (Bot Detector → Trust Levels).
+Uses the trust level (0–3) from challenge trajectory analysis. Levels, confidence
+ranges, and reductions are owned by [challenge-trust-levels.md](challenge-trust-levels.md);
+configurable from the dashboard (Bot Detector → Trust Levels).
 
 Trust reduction can bring total below challenge threshold → effectively "passing" a suspicious request.
+
+### Trusted history violations (dashboard: Scoring Engine → Trust)
+
+Clean requests build a streak (`th:<ip>`), counted at most once per second per IP — a class threshold of
+4 therefore means four seconds of violating traffic, not four requests. Violations are
+counted **per class** in `th:viol:<class>:<ip>` and reset the streak only when the class reaches
+its threshold — a small amount of noise is tolerated:
+
+| Key (dashboard) | Class | Default | Meaning |
+| --- | --- | --- | --- |
+| `violation_waf_threshold` | `waf` | 2 | OWASP CRS rules matched on the request |
+| `violation_protocol_threshold` | `protocol` | 2 | protocol anomaly score > 0 |
+| `violation_header_threshold` | `header` | 4 | bot-detection header signals > 0 |
+| `violation_ignore_rule_ids` | `waf` | `920280` | CRS rule ids never counted |
+| `violation_ignore_categories` | `waf` | `protocol_enforcement` | CRS categories never counted |
+| `violation_ignore_severity_below` | `waf` | 0 (off) | ignore rules below this severity |
+
+`0` disables a class. Block/challenge still resets the streak immediately, independent of these
+thresholds.
+
+Trace output:
+
+- `trusted_history` reports the streak: `NEW`, `PENDING n/threshold`, the applied score, or `RESET`
+  with the reset message. On a request with a violation the result is `VIOLATION` (not `NEW`) and the
+  reason states that the request was not counted, so a violating request never reads like a clean one.
+- `trusted_history_violation` is written once per violated class: `{ "result": "COUNTED",
+  "reason": "header 3/4", "evidence": { class, count, threshold, detail } }`, or `RESET` on the request
+  that reaches the threshold.
+
+Timings are configurable as well — `0` here means "keep the built-in default", never "no expiry":
+
+| Key (dashboard) | Default | Meaning |
+| --- | --- | --- |
+| `trusted_history_ttl_hours` | 24 | streak lifetime |
+| `trusted_history_cooldown_ms` | 1000 | per-IP tick and violation cooldown |
+| `violation_ttl_hours` | 24 | violation counter lifetime |
+| `violation_reset_ttl_seconds` | 60 | lifetime of the reset reason shown in the trace |
+| `stable_session_ttl_hours` | 4 | stable session lifetime |
+
+Stored scoring configs are merged over `DefaultScoringConfig()` on read
+(`mergeScoringConfig`), so a key added after the row was written takes effect without a dashboard
+save. A reset clears the streak and the class counters and leaves a one-shot reason, so the
+next request logs `trusted_history` / `RESET` with `Violation detected, reset to zero (<class> <detail>)`.
 
 ---
 

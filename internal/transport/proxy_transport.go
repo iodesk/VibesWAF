@@ -53,7 +53,7 @@ func (p *transportPool) Get(key string, insecure bool, sni string, connectTimeou
 
 	t = &http.Transport{
 		DialContext:           dialer.DialContext,
-		TLSHandshakeTimeout:  time.Duration(connectTimeout) * time.Second,
+		TLSHandshakeTimeout:   time.Duration(connectTimeout) * time.Second,
 		ResponseHeaderTimeout: time.Duration(readTimeout) * time.Second,
 		MaxIdleConns:          256,
 		MaxIdleConnsPerHost:   64,

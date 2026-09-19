@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="VibesWAF">
+  <rect width="32" height="32" rx="8" fill="#096CDC" />
+  <g transform="translate(16 16) scale(1.0933) translate(-12 -12)">
+    <path d="M12 1.4 3.6 4.4v9.1c0 4.6 3.5 8.7 8.4 9.8 4.9-1.1 8.4-5.2 8.4-9.8V4.4L12 1.4Z" transform="translate(12 11.7) scale(1 0.768) translate(-12 -12)" fill="#FFFFFF" />
+    <text x="12" y="13.7" text-anchor="middle" font-family="Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="6" font-weight="700" letter-spacing="-0.3" fill="#096CDC">VW</text>
+  </g>
+</svg>

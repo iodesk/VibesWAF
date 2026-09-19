@@ -80,8 +80,8 @@ func (s *HealthCheckService) run(ctx context.Context, a *app.App) {
 				if !u.Enabled {
 					continue
 				}
-				key := fmt.Sprintf("%s://%s:%d", u.Scheme, u.Host, u.Port)
-				url := fmt.Sprintf("%s://%s:%d%s", u.Scheme, u.Host, u.Port, current.Config.HealthCheck.Path)
+				key := fmt.Sprintf("%s://%s", u.Scheme, u.Addr())
+				url := key + current.Config.HealthCheck.Path
 
 				req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 				if err != nil {

@@ -23,7 +23,7 @@ import {
 import { useToast } from '@/components/ui/toast'
 import { useRateLimit, useUpdateRateLimit, useRateLimitStats } from '@/hooks/useApi'
 
-type LimitType = 'basic' | 'attack' | 'error'
+type LimitType = 'basic' | 'attack' | 'error' | 'stream_tcp' | 'stream_udp'
 
 export default function RateLimiter() {
   const { addToast } = useToast()
@@ -209,7 +209,7 @@ export default function RateLimiter() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Total Profiles</p>
+                <p className="text-sm font-medium text-muted-foreground">Total Profiles</p>
                 <div className="text-xl font-bold mt-1 text-foreground">{totalLimits}</div>
               </div>
               <div className="p-2 rounded-md icon-container-primary">
@@ -222,7 +222,7 @@ export default function RateLimiter() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Active Limits</p>
+                <p className="text-sm font-medium text-muted-foreground">Active Limits</p>
                 <div className="text-xl font-bold mt-1 text-foreground">{enabledCount}</div>
               </div>
               <div className="p-2 rounded-md icon-container-success">
@@ -235,7 +235,7 @@ export default function RateLimiter() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Global Status</p>
+                <p className="text-sm font-medium text-muted-foreground">Global Status</p>
                 <div className="mt-1">
                   <Badge className={`px-3 py-0.5 border-none shadow-none ${enabledCount > 0 ? 'action-allow' : 'bg-muted text-muted-foreground'}`}>
                     {enabledCount > 0 ? 'PROTECTED' : 'INACTIVE'}
@@ -252,7 +252,7 @@ export default function RateLimiter() {
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Default Action</p>
+                <p className="text-sm font-medium text-muted-foreground">Default Action</p>
                 <div className="text-xl font-bold mt-1 text-foreground capitalize">
                   {rateLimitData?.basic?.action || 'Block'}
                 </div>
@@ -283,16 +283,16 @@ export default function RateLimiter() {
                 <table className="w-full">
                   <thead className="sticky top-0 bg-background/95 backdrop-blur-sm border-b border-border/50 z-10">
                     <tr>
-                      <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6">Limit Profile</th>
-                      <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6">Threshold Configuration</th>
-                      <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6 w-36">Action</th>
-                      <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6 w-28">Events</th>
-                      <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6 w-32">Status</th>
-                      <th className="text-right text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6 w-32">Actions</th>
+                      <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6">Limit Profile</th>
+                      <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6">Threshold Configuration</th>
+                      <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6 w-36">Action</th>
+                      <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6 w-28">Events</th>
+                      <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6 w-32">Status</th>
+                      <th className="text-right text-xs font-semibold text-muted-foreground py-4 px-6 w-32">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border/30">
-                    {(['basic', 'attack', 'error'] as LimitType[]).map((type) => {
+                    {(['basic', 'attack', 'error', 'stream_tcp', 'stream_udp'] as LimitType[]).map((type) => {
                       const config = rateLimitData[type]
                       const isEditing = editingType === type
 
@@ -302,14 +302,16 @@ export default function RateLimiter() {
                             <div className="flex flex-col gap-1">
                               <div className="flex items-center gap-2">
                                 <Zap className={`w-3.5 h-3.5 ${type === 'attack' ? 'icon-danger' : type === 'error' ? 'icon-warning' : 'icon-primary'}`} />
-                                <span className="font-bold text-xs text-foreground capitalize">
+                                <span className="font-medium text-xs text-foreground capitalize">
                                   {type} Access Limit
                                 </span>
                               </div>
-                              <p className="text-[10px] text-muted-foreground pl-5.5">
+                              <p className="text-sm text-muted-foreground pl-5.5">
                                 {type === 'basic' ? 'Raw request flood per IP (all requests counted)' :
                                   type === 'attack' ? 'WAF violation repeat offender detection per IP' :
-                                    'Upstream error (4xx/5xx) repeat detection per IP'}
+                                    type === 'error' ? 'Upstream error (4xx/5xx) repeat detection per IP' :
+                                      type === 'stream_tcp' ? 'New TCP stream connections per IP (stream apps)' :
+                                        'New UDP stream sessions per IP (stream apps)'}
                               </p>
                             </div>
                           </td>
@@ -317,7 +319,7 @@ export default function RateLimiter() {
                             {isEditing ? (
                               <div className="flex items-center gap-4">
                                 <div className="space-y-1">
-                                  <Label className="text-[9px] font-bold text-muted-foreground">DURATION (S)</Label>
+                                  <Label className="font-bold text-muted-foreground">Duration (s)</Label>
                                   <Input
                                     type="number"
                                     value={editValues.duration}
@@ -326,7 +328,7 @@ export default function RateLimiter() {
                                   />
                                 </div>
                                 <div className="space-y-1">
-                                  <Label className="text-[9px] font-bold text-muted-foreground">MAX REQS</Label>
+                                  <Label className="font-bold text-muted-foreground">Max reqs</Label>
                                   <Input
                                     type="number"
                                     value={editValues.count}
@@ -335,7 +337,7 @@ export default function RateLimiter() {
                                   />
                                 </div>
                                 <div className="space-y-1">
-                                  <Label className="text-[9px] font-bold text-muted-foreground">CHALLENGE (S)</Label>
+                                  <Label className="font-bold text-muted-foreground">Challenge (s)</Label>
                                   <Input
                                     type="number"
                                     value={editValues.challenge_sec}
@@ -347,15 +349,15 @@ export default function RateLimiter() {
                             ) : (
                               <div className="flex items-center gap-6">
                                 <div className="flex flex-col">
-                                  <span className="text-[10px] text-muted-foreground font-bold">WINDOW</span>
+                                  <span className="text-xs text-muted-foreground font-medium">Window</span>
                                   <span className="font-mono text-xs text-foreground">{config.duration}s</span>
                                 </div>
                                 <div className="flex flex-col">
-                                  <span className="text-[10px] text-muted-foreground font-bold">THRESHOLD</span>
+                                  <span className="text-xs text-muted-foreground font-medium">Threshold</span>
                                   <span className="font-mono text-xs text-foreground">{config.count} Reqs</span>
                                 </div>
                                 <div className="flex flex-col">
-                                  <span className="text-[10px] text-muted-foreground font-bold">PENALTY</span>
+                                  <span className="text-xs text-muted-foreground font-medium">Penalty</span>
                                   <span className="font-mono text-xs text-foreground">{config.challenge_sec}s</span>
                                 </div>
                               </div>
@@ -372,8 +374,8 @@ export default function RateLimiter() {
                                 <option value="challenge">Challenge</option>
                               </Select>
                             ) : (
-                              <Badge className={`px-2 py-0.5 text-[10px] font-bold border-none shadow-none ${config.action === 'block' ? 'action-block' : 'action-challenge'}`}>
-                                {(config.action || 'block').toUpperCase()}
+                              <Badge className={`px-2 py-0.5 border-none shadow-none capitalize ${config.action === 'block' ? 'action-block' : 'action-challenge'}`}>
+                                {config.action || 'block'}
                               </Badge>
                             )}
                           </td>
@@ -434,7 +436,7 @@ export default function RateLimiter() {
 
               {/* Mobile Card View */}
               <div className="md:hidden divide-y divide-border/50">
-                {(['basic', 'attack', 'error'] as LimitType[]).map((type) => {
+                {(['basic', 'attack', 'error', 'stream_tcp', 'stream_udp'] as LimitType[]).map((type) => {
                   const config = rateLimitData[type]
                   const isEditing = editingType === type
 
@@ -445,14 +447,16 @@ export default function RateLimiter() {
                         <div className="flex flex-col gap-1">
                           <div className="flex items-center gap-2">
                             <Zap className={`w-4 h-4 ${type === 'attack' ? 'icon-danger' : type === 'error' ? 'icon-warning' : 'icon-primary'}`} />
-                            <span className="font-bold text-sm text-foreground capitalize">
+                            <span className="font-medium text-sm text-foreground capitalize">
                               {type} Access Limit
                             </span>
                           </div>
-                          <p className="text-[11px] text-muted-foreground pl-6">
+                          <p className="text-xs text-muted-foreground pl-6">
                             {type === 'basic' ? 'Raw request flood per IP (all requests counted)' :
                               type === 'attack' ? 'WAF violation repeat offender detection per IP' :
-                                'Upstream error (4xx/5xx) repeat detection per IP'}
+                                type === 'error' ? 'Upstream error (4xx/5xx) repeat detection per IP' :
+                                  type === 'stream_tcp' ? 'New TCP stream connections per IP (stream apps)' :
+                                    'New UDP stream sessions per IP (stream apps)'}
                           </p>
                         </div>
                         <Switch
@@ -467,7 +471,7 @@ export default function RateLimiter() {
                         <div className="space-y-3 bg-muted/50 p-3 rounded-lg">
                           <div className="grid grid-cols-3 gap-2">
                             <div className="space-y-1">
-                              <Label className="text-[9px] font-bold text-muted-foreground">DURATION (S)</Label>
+                              <Label className="font-bold text-muted-foreground">Duration (s)</Label>
                               <Input
                                 type="number"
                                 value={editValues.duration}
@@ -476,7 +480,7 @@ export default function RateLimiter() {
                               />
                             </div>
                             <div className="space-y-1">
-                              <Label className="text-[9px] font-bold text-muted-foreground">MAX REQS</Label>
+                              <Label className="font-bold text-muted-foreground">Max reqs</Label>
                               <Input
                                 type="number"
                                 value={editValues.count}
@@ -485,7 +489,7 @@ export default function RateLimiter() {
                               />
                             </div>
                             <div className="space-y-1">
-                              <Label className="text-[9px] font-bold text-muted-foreground">PENALTY (S)</Label>
+                              <Label className="font-bold text-muted-foreground">Penalty (s)</Label>
                               <Input
                                 type="number"
                                 value={editValues.challenge_sec}
@@ -495,7 +499,7 @@ export default function RateLimiter() {
                             </div>
                           </div>
                           <div className="space-y-1">
-                            <Label className="text-[9px] font-bold text-muted-foreground">ACTION</Label>
+                            <Label className="font-bold text-muted-foreground">Action</Label>
                             <Select
                               value={editValues.action}
                               onChange={(e) => setEditValues({ ...editValues, action: e.target.value })}
@@ -509,21 +513,21 @@ export default function RateLimiter() {
                       ) : (
                         <div className="grid grid-cols-4 gap-3">
                           <div className="flex flex-col bg-muted/50 p-2 rounded-lg">
-                            <span className="text-[9px] text-muted-foreground font-bold uppercase">Window</span>
-                            <span className="font-mono text-sm font-bold text-foreground mt-1">{config.duration}s</span>
+                            <span className="text-sm text-muted-foreground font-medium">Window</span>
+                            <span className="font-mono text-sm font-medium text-foreground mt-1">{config.duration}s</span>
                           </div>
                           <div className="flex flex-col bg-muted/50 p-2 rounded-lg">
-                            <span className="text-[9px] text-muted-foreground font-bold uppercase">Threshold</span>
-                            <span className="font-mono text-sm font-bold text-foreground mt-1">{config.count}</span>
+                            <span className="text-sm text-muted-foreground font-medium">Threshold</span>
+                            <span className="font-mono text-sm font-medium text-foreground mt-1">{config.count}</span>
                           </div>
                           <div className="flex flex-col bg-muted/50 p-2 rounded-lg">
-                            <span className="text-[9px] text-muted-foreground font-bold uppercase">Penalty</span>
-                            <span className="font-mono text-sm font-bold text-foreground mt-1">{config.challenge_sec}s</span>
+                            <span className="text-sm text-muted-foreground font-medium">Penalty</span>
+                            <span className="font-mono text-sm font-medium text-foreground mt-1">{config.challenge_sec}s</span>
                           </div>
                           <div className="flex flex-col bg-muted/50 p-2 rounded-lg">
-                            <span className="text-[9px] text-muted-foreground font-bold uppercase">Action</span>
-                            <Badge className={`mt-1 px-2 py-0.5 text-[9px] font-bold border-none shadow-none w-fit ${config.action === 'block' ? 'action-block' : 'action-challenge'}`}>
-                              {(config.action || 'block').toUpperCase()}
+                            <span className="text-sm text-muted-foreground font-medium">Action</span>
+                            <Badge className={`mt-1 px-2 py-0.5 border-none shadow-none w-fit ${config.action === 'block' ? 'action-block' : 'action-challenge'}`}>
+                              {config.action || 'block'}
                             </Badge>
                           </div>
                         </div>
@@ -533,8 +537,8 @@ export default function RateLimiter() {
                       <div className="flex items-center justify-between pt-2 border-t border-border/50">
                         <div className="flex items-center gap-3">
                           <div className="flex items-center gap-1.5">
-                            <span className="text-[10px] text-muted-foreground font-bold uppercase">Events:</span>
-                            <span className="font-mono text-xs font-bold text-foreground">
+                            <span className="text-sm text-muted-foreground font-medium">Events:</span>
+                            <span className="font-mono text-xs font-medium text-foreground">
                               {statsData ? (statsData[type] ?? 0).toLocaleString() : '—'}
                             </span>
                           </div>
@@ -594,11 +598,11 @@ export default function RateLimiter() {
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <FileCode className="w-3.5 h-3.5 text-muted-foreground" />
-              <Label className="text-xs font-bold text-foreground">File Extensions</Label>
+              <Label className="font-bold text-foreground">File Extensions</Label>
             </div>
             <div className="flex flex-wrap gap-2">
               {(rateLimitData?.exclude?.extensions || []).map((ext) => (
-                <Badge key={ext} variant="secondary" className="gap-1.5 pr-1 font-mono text-xs">
+                <Badge key={ext} variant="secondary" className="gap-1.5 pr-1 font-mono ">
                   {ext}
                   <button
                     onClick={() => removeExtension(ext)}
@@ -631,11 +635,11 @@ export default function RateLimiter() {
           <div className="space-y-3">
             <div className="flex items-center gap-2">
               <FolderOpen className="w-3.5 h-3.5 text-muted-foreground" />
-              <Label className="text-xs font-bold text-foreground">Path Prefixes</Label>
+              <Label className="font-bold text-foreground">Path Prefixes</Label>
             </div>
             <div className="flex flex-wrap gap-2">
               {(rateLimitData?.exclude?.paths || []).map((p) => (
-                <Badge key={p} variant="secondary" className="gap-1.5 pr-1 font-mono text-xs">
+                <Badge key={p} variant="secondary" className="gap-1.5 pr-1 font-mono ">
                   {p}
                   <button
                     onClick={() => removePath(p)}

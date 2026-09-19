@@ -20,6 +20,7 @@ type AppResponse struct {
 	Domain          string        `json:"domain"`
 	Description     string        `json:"description,omitempty"`
 	Config          app.AppConfig `json:"config"`
+	Enabled         bool          `json:"enabled"`
 	UnderAttackMode bool          `json:"under_attack_mode"`
 	CreatedAt       string        `json:"created_at"`
 	UpdatedAt       string        `json:"updated_at"`

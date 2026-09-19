@@ -30,11 +30,11 @@ type RequestMetadata struct {
 }
 
 type PipelineTrace struct {
-	Phase    string          `json:"phase"`
-	Decision string          `json:"decision"`
-	Score    int             `json:"score,omitempty"`
+	Phase    string           `json:"phase"`
+	Decision string           `json:"decision"`
+	Score    int              `json:"score,omitempty"`
 	Request  *RequestMetadata `json:"request,omitempty"`
-	Stages   []StageTrace    `json:"stages"`
+	Stages   []StageTrace     `json:"stages"`
 }
 
 func NewPipelineTrace() *PipelineTrace {

@@ -5,7 +5,6 @@ import (
 	"time"
 )
 
-
 type RateLimitProfile struct {
 	Type         string `json:"type,omitempty"`
 	Enabled      bool   `json:"enabled"`
@@ -30,21 +29,21 @@ type ChallengeConfig struct {
 }
 
 type ChallengeTrustLevel struct {
-	Level0Max float64 `json:"level0_max"`
-	Level1Max float64 `json:"level1_max"`
-	Level2Max float64 `json:"level2_max"`
-	Reductions [4]int `json:"reductions"`
+	Level0Max  float64 `json:"level0_max"`
+	Level1Max  float64 `json:"level1_max"`
+	Level2Max  float64 `json:"level2_max"`
+	Reductions [4]int  `json:"reductions"`
 }
 
 type BotConfig struct {
-	Threshold         int                `json:"threshold"`
-	Action            string             `json:"action"`
-	ChallengeDuration int                `json:"challenge_duration"`
-	ChallengeWait     int                `json:"challenge_wait"`
-	Rules             map[string]int     `json:"rules"`
-	Challenge         ChallengeConfig    `json:"challenge"`
+	Threshold         int                 `json:"threshold"`
+	Action            string              `json:"action"`
+	ChallengeDuration int                 `json:"challenge_duration"`
+	ChallengeWait     int                 `json:"challenge_wait"`
+	Rules             map[string]int      `json:"rules"`
+	Challenge         ChallengeConfig     `json:"challenge"`
 	TrustLevels       ChallengeTrustLevel `json:"trust_levels"`
-	DNSVerification   bool               `json:"dns_verification"`
+	DNSVerification   bool                `json:"dns_verification"`
 }
 
 func DefaultBotConfig() BotConfig {
@@ -116,10 +115,12 @@ type FloodExclude struct {
 }
 
 type RateLimitConfig struct {
-	Basic   RateLimitProfile `json:"basic"`
-	Attack  RateLimitProfile `json:"attack"`
-	Error   RateLimitProfile `json:"error"`
-	Exclude FloodExclude     `json:"exclude"`
+	Basic     RateLimitProfile `json:"basic"`
+	Attack    RateLimitProfile `json:"attack"`
+	Error     RateLimitProfile `json:"error"`
+	StreamTCP RateLimitProfile `json:"stream_tcp"`
+	StreamUDP RateLimitProfile `json:"stream_udp"`
+	Exclude   FloodExclude     `json:"exclude"`
 }
 
 func DefaultRateLimitConfig() RateLimitConfig {
@@ -128,6 +129,20 @@ func DefaultRateLimitConfig() RateLimitConfig {
 			Enabled:      true,
 			Duration:     30,
 			Count:        50,
+			Action:       "block",
+			ChallengeSec: 300,
+		},
+		StreamTCP: RateLimitProfile{
+			Enabled:      false,
+			Duration:     60,
+			Count:        300,
+			Action:       "block",
+			ChallengeSec: 300,
+		},
+		StreamUDP: RateLimitProfile{
+			Enabled:      false,
+			Duration:     60,
+			Count:        1000,
 			Action:       "block",
 			ChallengeSec: 300,
 		},

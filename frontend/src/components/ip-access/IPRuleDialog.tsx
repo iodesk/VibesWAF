@@ -78,7 +78,7 @@ export function IPRuleDialog({ open, onOpenChange, rule, onSubmit, isLoading }: 
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px]">
+      <DialogContent className="sm:max-w-150">
         <DialogHeader>
           <DialogTitle>{rule ? 'Edit IP Access Rule' : 'Create IP Access Rule'}</DialogTitle>
           <DialogDescription>
@@ -93,7 +93,7 @@ export function IPRuleDialog({ open, onOpenChange, rule, onSubmit, isLoading }: 
             {/* IP Range */}
             <div className="space-y-2">
               <Label htmlFor="ip_range">
-                IP Address / CIDR <span className="text-red-500">*</span>
+                IP Address / CIDR <span className="text-danger">*</span>
               </Label>
               <Input
                 id="ip_range"
@@ -106,10 +106,10 @@ export function IPRuleDialog({ open, onOpenChange, rule, onSubmit, isLoading }: 
                   }
                 }}
                 onBlur={(e) => validateIPRange(e.target.value)}
-                className={errors.ip_range ? 'border-red-500' : ''}
+                className={errors.ip_range ? 'border-danger' : ''}
               />
               {errors.ip_range && (
-                <p className="text-sm text-red-500">{errors.ip_range}</p>
+                <p className="text-sm text-danger">{errors.ip_range}</p>
               )}
               <p className="text-xs text-muted-foreground">
                 Examples: 192.168.1.1, 10.0.0.0/8, 2001:db8::/32
@@ -131,7 +131,7 @@ export function IPRuleDialog({ open, onOpenChange, rule, onSubmit, isLoading }: 
             {/* Action */}
             <div className="space-y-2">
               <Label htmlFor="action">
-                Action <span className="text-red-500">*</span>
+                Action <span className="text-danger">*</span>
               </Label>
               <select
                 id="action"

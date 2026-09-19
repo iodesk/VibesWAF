@@ -1,6 +1,5 @@
 package rule
 
-
 type TokenType int
 
 const (
@@ -17,12 +16,10 @@ const (
 	TokenRightBracket
 )
 
-
 type Token struct {
 	Type  TokenType
 	Value string
 }
-
 
 type NodeType string
 
@@ -35,7 +32,6 @@ const (
 	NodeList       NodeType = "list"
 )
 
-
 type Node struct {
 	Type     NodeType    `json:"type"`
 	Operator string      `json:"operator,omitempty"`
@@ -46,7 +42,6 @@ type Node struct {
 	Args     []*Node     `json:"args,omitempty"`
 	Function string      `json:"function,omitempty"`
 }
-
 
 type CompiledRule struct {
 	ID            int

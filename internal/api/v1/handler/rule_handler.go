@@ -14,13 +14,10 @@ import (
 	"github.com/iodesk/VibesWAF/internal/service"
 )
 
-
-
 type RuleHandler struct {
 	ruleService *service.RuleService
 	logger      *logger.Clickhouse
 }
-
 
 func NewRuleHandler(ruleService *service.RuleService, logger *logger.Clickhouse) *RuleHandler {
 	return &RuleHandler{
@@ -29,7 +26,6 @@ func NewRuleHandler(ruleService *service.RuleService, logger *logger.Clickhouse)
 	}
 }
 
-
 func (h *RuleHandler) CreateRule(w http.ResponseWriter, r *http.Request) {
 	var req dto.RuleCreateRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -37,15 +33,13 @@ func (h *RuleHandler) CreateRule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-
 	if req.Name == "" || req.ExpressionRaw == "" || req.Action == "" {
 		config.GetAppConfig().LogError("[RuleHandler] Validation failed - Name: %s, Expression: %s, Action: %s", req.Name, req.ExpressionRaw, req.Action)
 		respondError(w, http.StatusBadRequest, "Missing required fields")
 		return
 	}
-	
-	config.GetAppConfig().LogInfo("[RuleHandler] Creating rule: %s", req.Name)
 
+	config.GetAppConfig().LogInfo("[RuleHandler] Creating rule: %s", req.Name)
 
 	compiledRule, err := h.ruleService.CreateRule(
 		req.ExpressionRaw,
@@ -65,11 +59,9 @@ func (h *RuleHandler) CreateRule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-
 	resp := toRuleResponse(compiledRule)
 	respondJSON(w, http.StatusCreated, resp)
 }
-
 
 func (h *RuleHandler) UpdateRule(w http.ResponseWriter, r *http.Request) {
 
@@ -84,7 +76,6 @@ func (h *RuleHandler) UpdateRule(w http.ResponseWriter, r *http.Request) {
 		respondError(w, http.StatusBadRequest, "Invalid request body")
 		return
 	}
-
 
 	compiledRule, err := h.ruleService.UpdateRule(
 		id,
@@ -105,11 +96,9 @@ func (h *RuleHandler) UpdateRule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-
 	resp := toRuleResponse(compiledRule)
 	respondJSON(w, http.StatusOK, resp)
 }
-
 
 func (h *RuleHandler) DeleteRule(w http.ResponseWriter, r *http.Request) {
 
@@ -118,7 +107,6 @@ func (h *RuleHandler) DeleteRule(w http.ResponseWriter, r *http.Request) {
 		respondError(w, http.StatusBadRequest, "Invalid rule ID")
 		return
 	}
-
 
 	if err := h.ruleService.DeleteRule(id); err != nil {
 		respondError(w, http.StatusInternalServerError, err.Error())
@@ -131,7 +119,6 @@ func (h *RuleHandler) DeleteRule(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-
 func (h *RuleHandler) GetRule(w http.ResponseWriter, r *http.Request) {
 
 	id, err := extractIDFromPath(r.URL.Path, "/api/v1/rules/")
@@ -140,18 +127,15 @@ func (h *RuleHandler) GetRule(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-
 	compiledRule, err := h.ruleService.GetRule(id)
 	if err != nil {
 		respondError(w, http.StatusNotFound, "Rule not found")
 		return
 	}
 
-
 	resp := toRuleResponse(compiledRule)
 	respondJSON(w, http.StatusOK, resp)
 }
-
 
 func (h *RuleHandler) ListRules(w http.ResponseWriter, r *http.Request) {
 
@@ -161,7 +145,6 @@ func (h *RuleHandler) ListRules(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-
 	resp := make([]dto.RuleResponse, len(rules))
 	for i, r := range rules {
 		resp[i] = toRuleResponse(r)
@@ -170,14 +153,12 @@ func (h *RuleHandler) ListRules(w http.ResponseWriter, r *http.Request) {
 	respondJSON(w, http.StatusOK, resp)
 }
 
-
 func (h *RuleHandler) ValidateExpression(w http.ResponseWriter, r *http.Request) {
 	var req dto.ValidateExpressionRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		respondError(w, http.StatusBadRequest, "Invalid request body")
 		return
 	}
-
 
 	err := h.ruleService.ValidateExpression(req.Expression)
 
@@ -192,10 +173,8 @@ func (h *RuleHandler) ValidateExpression(w http.ResponseWriter, r *http.Request)
 	respondJSON(w, http.StatusOK, resp)
 }
 
-
 func (h *RuleHandler) GetFieldMetadata(w http.ResponseWriter, r *http.Request) {
 	fields := h.ruleService.GetFieldMetadata()
-	
 
 	dtoFields := make([]dto.FieldMetadata, len(fields))
 	for i, f := range fields {
@@ -206,16 +185,15 @@ func (h *RuleHandler) GetFieldMetadata(w http.ResponseWriter, r *http.Request) {
 			Description:      f.Description,
 		}
 	}
-	
+
 	respondJSON(w, http.StatusOK, dto.FieldMetadataResponse{
 		Fields: dtoFields,
 	})
 }
 
-
 func getOperatorMetadata(operators []string, fieldType string) []dto.OperatorMetadata {
 	result := make([]dto.OperatorMetadata, len(operators))
-	
+
 	for i, op := range operators {
 		result[i] = dto.OperatorMetadata{
 			Value:       op,
@@ -224,10 +202,9 @@ func getOperatorMetadata(operators []string, fieldType string) []dto.OperatorMet
 			Description: getOperatorDescription(op, fieldType),
 		}
 	}
-	
+
 	return result
 }
-
 
 func getOperatorLabel(op, fieldType string) string {
 
@@ -239,7 +216,6 @@ func getOperatorLabel(op, fieldType string) string {
 			return "Is False"
 		}
 	}
-	
 
 	switch op {
 	case "eq":
@@ -279,7 +255,6 @@ func getOperatorLabel(op, fieldType string) string {
 	}
 }
 
-
 func getOperatorDescription(op, fieldType string) string {
 	if fieldType == "bool" {
 		switch op {
@@ -289,7 +264,7 @@ func getOperatorDescription(op, fieldType string) string {
 			return "Value is false"
 		}
 	}
-	
+
 	switch op {
 	case "eq":
 		return "Exact match"
@@ -327,8 +302,6 @@ func getOperatorDescription(op, fieldType string) string {
 		return ""
 	}
 }
-
-
 
 func toRuleResponse(r *rule.CompiledRule) dto.RuleResponse {
 	return dto.RuleResponse{
@@ -543,7 +516,6 @@ func respondError(w http.ResponseWriter, status int, message string) {
 		Message: message,
 	})
 }
-
 
 func (h *RuleHandler) ReorderRules(w http.ResponseWriter, r *http.Request) {
 	var req dto.RuleReorderRequest

@@ -2,20 +2,31 @@ package handler
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"strings"
-	"sync"
 	"time"
 
+	"github.com/iodesk/VibesWAF/internal/config"
 	"github.com/iodesk/VibesWAF/internal/logger"
 )
 
 type AnalyticsHandler struct {
-	logger *logger.Clickhouse
+	logger        *logger.Clickhouse
+	trafficCache  *analyticsCache[TrafficAnalyticsResponse]
+	threatsCache  *analyticsCache[[]ThreatEntry]
+	insightsCache *analyticsCache[DashboardInsightsResponse]
+	wafStatsCache *analyticsCache[WAFStatsResponse]
 }
 
 func NewAnalyticsHandler(logger *logger.Clickhouse) *AnalyticsHandler {
-	return &AnalyticsHandler{logger: logger}
+	return &AnalyticsHandler{
+		logger:        logger,
+		trafficCache:  newAnalyticsCache[TrafficAnalyticsResponse](30 * time.Second),
+		threatsCache:  newAnalyticsCache[[]ThreatEntry](30 * time.Second),
+		insightsCache: newAnalyticsCache[DashboardInsightsResponse](30 * time.Second),
+		wafStatsCache: newAnalyticsCache[WAFStatsResponse](30 * time.Second),
+	}
 }
 
 // validRanges defines all accepted range values for threat intel endpoints.
@@ -225,7 +236,6 @@ func (h *AnalyticsHandler) GetTrafficAnalytics(w http.ResponseWriter, r *http.Re
 		respondError(w, http.StatusServiceUnavailable, "ClickHouse not available")
 		return
 	}
-
 	rangeParam := r.URL.Query().Get("range")
 	if rangeParam == "" {
 		rangeParam = "7d"
@@ -234,9 +244,22 @@ func (h *AnalyticsHandler) GetTrafficAnalytics(w http.ResponseWriter, r *http.Re
 		respondError(w, http.StatusBadRequest, "Invalid range. Must be 1d, 7d, or 30d")
 		return
 	}
-
 	appID := r.URL.Query().Get("app_id")
+	defer startAnalyticsEndpointTrace("dashboard.traffic", rangeParam, appID, config.GetAppConfig().LogInfo)()
+	response, err := h.trafficCache.get(r.Context(), rangeParam+":"+appID, func(ctx context.Context) (TrafficAnalyticsResponse, error) {
+		return h.loadTrafficAnalytics(ctx, rangeParam, appID)
+	})
+	if err != nil {
+		if r.Context().Err() != nil {
+			return
+		}
+		respondError(w, http.StatusInternalServerError, "Failed to query analytics")
+		return
+	}
+	respondJSON(w, http.StatusOK, response)
+}
 
+func (h *AnalyticsHandler) loadTrafficAnalytics(ctx context.Context, rangeParam, appID string) (TrafficAnalyticsResponse, error) {
 	var query, timeFormat string
 	var days int
 
@@ -274,10 +297,11 @@ func (h *AnalyticsHandler) GetTrafficAnalytics(w http.ResponseWriter, r *http.Re
 	}
 	query += " GROUP BY time_bucket ORDER BY time_bucket ASC"
 
-	rows, err := h.logger.Conn().Query(context.Background(), query, args...)
+	trace := newAnalyticsQueryTrace("dashboard.traffic", "traffic_buckets", rangeParam, appID, config.GetAppConfig().LogInfo)
+	rows, err := h.logger.Conn().Query(trace.context(ctx), query, args...)
 	if err != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to query analytics: "+err.Error())
-		return
+		trace.finish(err)
+		return TrafficAnalyticsResponse{}, err
 	}
 	defer rows.Close()
 
@@ -288,7 +312,8 @@ func (h *AnalyticsHandler) GetTrafficAnalytics(w http.ResponseWriter, r *http.Re
 		var bucket time.Time
 		var allow, block, blockWAF, blockBot, challenge uint64
 		if err := rows.Scan(&bucket, &allow, &block, &blockWAF, &blockBot, &challenge); err != nil {
-			continue
+			trace.finish(err)
+			return TrafficAnalyticsResponse{}, err
 		}
 		key := bucket.Format(timeFormat)
 		dataMap[key] = &TrafficDataPoint{
@@ -303,7 +328,13 @@ func (h *AnalyticsHandler) GetTrafficAnalytics(w http.ResponseWriter, r *http.Re
 		totalBlockWAF += blockWAF
 		totalBlockBot += blockBot
 		totalChallenge += challenge
+		trace.addResultRow()
 	}
+	if err := rows.Err(); err != nil {
+		trace.finish(err)
+		return TrafficAnalyticsResponse{}, err
+	}
+	trace.finish(nil)
 
 	data := generateTimeBuckets(rangeParam, days, dataMap, timeFormat)
 
@@ -314,7 +345,7 @@ func (h *AnalyticsHandler) GetTrafficAnalytics(w http.ResponseWriter, r *http.Re
 	response.Summary.BlockWAF = totalBlockWAF
 	response.Summary.BlockBot = totalBlockBot
 	response.Summary.Challenge = totalChallenge
-	respondJSON(w, http.StatusOK, response)
+	return response, nil
 }
 
 func generateTimeBuckets(rangeParam string, days int, dataMap map[string]*TrafficDataPoint, timeFormat string) []TrafficDataPoint {
@@ -365,7 +396,6 @@ func (h *AnalyticsHandler) GetTopThreats(w http.ResponseWriter, r *http.Request)
 		respondError(w, http.StatusServiceUnavailable, "ClickHouse not available")
 		return
 	}
-
 	rangeParam := r.URL.Query().Get("range")
 	if rangeParam == "" {
 		rangeParam = "7d"
@@ -374,10 +404,23 @@ func (h *AnalyticsHandler) GetTopThreats(w http.ResponseWriter, r *http.Request)
 		respondError(w, http.StatusBadRequest, "Invalid range")
 		return
 	}
+	appID := r.URL.Query().Get("app_id")
+	defer startAnalyticsEndpointTrace("dashboard.threats", rangeParam, appID, config.GetAppConfig().LogInfo)()
+	threats, err := h.threatsCache.get(r.Context(), rangeParam+":"+appID, func(ctx context.Context) ([]ThreatEntry, error) {
+		return h.loadTopThreats(ctx, rangeParam, appID)
+	})
+	if err != nil {
+		if r.Context().Err() != nil {
+			return
+		}
+		respondError(w, http.StatusInternalServerError, "Failed to query threats")
+		return
+	}
+	respondJSON(w, http.StatusOK, threats)
+}
 
+func (h *AnalyticsHandler) loadTopThreats(ctx context.Context, rangeParam, appIDThreats string) ([]ThreatEntry, error) {
 	where, _, _, _ := rangeToWhereClause(rangeParam)
-
-	appIDThreats := r.URL.Query().Get("app_id")
 	if appIDThreats != "" {
 		where += " AND app_id = '" + sanitizeAppID(appIDThreats) + "'"
 	}
@@ -390,10 +433,11 @@ func (h *AnalyticsHandler) GetTopThreats(w http.ResponseWriter, r *http.Request)
 		LIMIT 10000
 	`
 
-	rows, err := h.logger.Conn().Query(context.Background(), query)
+	trace := newAnalyticsQueryTrace("dashboard.threats", "top_threat_reasons", rangeParam, appIDThreats, config.GetAppConfig().LogInfo)
+	rows, err := h.logger.Conn().Query(trace.context(ctx), query)
 	if err != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to query threats")
-		return
+		trace.finish(err)
+		return nil, err
 	}
 	defer rows.Close()
 
@@ -402,7 +446,8 @@ func (h *AnalyticsHandler) GetTopThreats(w http.ResponseWriter, r *http.Request)
 	for rows.Next() {
 		var reason string
 		if err := rows.Scan(&reason); err != nil {
-			continue
+			trace.finish(err)
+			return nil, err
 		}
 
 		segments := splitReason(reason)
@@ -433,7 +478,13 @@ func (h *AnalyticsHandler) GetTopThreats(w http.ResponseWriter, r *http.Request)
 		if bestCategory != "" {
 			categoryCount[bestCategory]++
 		}
+		trace.addResultRow()
 	}
+	if err := rows.Err(); err != nil {
+		trace.finish(err)
+		return nil, err
+	}
+	trace.finish(nil)
 
 	threats := make([]ThreatEntry, 0, len(categoryCount))
 	for cat, cnt := range categoryCount {
@@ -441,7 +492,7 @@ func (h *AnalyticsHandler) GetTopThreats(w http.ResponseWriter, r *http.Request)
 	}
 	sortThreats(threats)
 
-	respondJSON(w, http.StatusOK, threats)
+	return threats, nil
 }
 
 func splitReason(reason string) []string {
@@ -562,7 +613,7 @@ func normalizeCategory(name string) string {
 	switch {
 	case name == "bot_detection" || name == "bot_score" || name == "bot_composite":
 		return "bot_detection"
-	case name == "waf_anomaly" || len(name) > 8 && name[:8] == "owasp_crs":
+	case name == "waf_anomaly" || len(name) >= 9 && name[:9] == "owasp_crs":
 		return "waf_rule"
 	case name == "ip_reputation" || name == "datacenter_asn" || name == "cloud_provider":
 		return "ip_reputation"
@@ -649,178 +700,82 @@ func (h *AnalyticsHandler) GetDashboardInsights(w http.ResponseWriter, r *http.R
 		return
 	}
 
-	where, _, _, _ := rangeToWhereClause(rangeParam)
+	appID := r.URL.Query().Get("app_id")
+	defer startAnalyticsEndpointTrace("dashboard.insights", rangeParam, appID, config.GetAppConfig().LogInfo)()
 
-	appIDInsights := r.URL.Query().Get("app_id")
-	if appIDInsights != "" {
-		where += " AND app_id = '" + sanitizeAppID(appIDInsights) + "'"
-	}
-
-	ctx := context.Background()
-	conn := h.logger.Conn()
-
-	resp := DashboardInsightsResponse{}
-	var wg sync.WaitGroup
-
-	wg.Add(6)
-
-	go func() {
-		defer wg.Done()
-		ipQuery := `SELECT ip, count() as cnt FROM waf_events
-			WHERE ` + where + `
-			AND action IN ('block', 'challenge')
-			AND action NOT IN ('challenge_solved', 'challenge_failed')
-			GROUP BY ip ORDER BY cnt DESC LIMIT 20`
-		rows, err := conn.Query(ctx, ipQuery)
-		if err != nil {
+	cacheKey := rangeParam + ":" + appID
+	resp, err := h.insightsCache.get(r.Context(), cacheKey, func(loadCtx context.Context) (DashboardInsightsResponse, error) {
+		return h.loadDashboardInsights(loadCtx, rangeParam, appID)
+	})
+	if err != nil {
+		if r.Context().Err() != nil {
 			return
 		}
-		defer rows.Close()
-		for rows.Next() {
-			var ip string
-			var cnt uint64
-			if rows.Scan(&ip, &cnt) == nil {
-				resp.TopIPs = append(resp.TopIPs, IPInsight{IP: ip, Count: cnt})
-			}
-		}
-	}()
-
-	go func() {
-		defer wg.Done()
-		hostQuery := `SELECT host, count() as cnt FROM waf_events
-			WHERE ` + where + `
-			AND action IN ('block', 'challenge')
-			AND action NOT IN ('challenge_solved', 'challenge_failed')
-			GROUP BY host ORDER BY cnt DESC LIMIT 20`
-		rows, err := conn.Query(ctx, hostQuery)
-		if err != nil {
-			return
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var host string
-			var cnt uint64
-			if rows.Scan(&host, &cnt) == nil {
-				resp.TopHosts = append(resp.TopHosts, HostInsight{Host: host, Count: cnt})
-			}
-		}
-	}()
-
-	go func() {
-		defer wg.Done()
-		countryQuery := `SELECT country, count() as total, countIf(action='block') as blocked
-			FROM waf_events
-			WHERE ` + where + ` AND country != ''
-			GROUP BY country ORDER BY total DESC LIMIT 15`
-		rows, err := conn.Query(ctx, countryQuery)
-		if err != nil {
-			return
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var country string
-			var total, blocked uint64
-			if rows.Scan(&country, &total, &blocked) == nil {
-				rate := float64(0)
-				if total > 0 {
-					rate = float64(blocked) / float64(total) * 100
-				}
-				resp.TopCountries = append(resp.TopCountries, CountryInsight{
-					Country: country, Total: total, Blocked: blocked, BlockRate: rate,
-				})
-			}
-		}
-	}()
-
-	go func() {
-		defer wg.Done()
-		providerQuery := `SELECT asn_org, count() as total, countIf(action='block') as blocked, countIf(action='challenge') as challenged
-			FROM waf_events
-			WHERE ` + where + ` AND asn_org != ''
-			GROUP BY asn_org ORDER BY total DESC LIMIT 15`
-		rows, err := conn.Query(ctx, providerQuery)
-		if err != nil {
-			return
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var provider string
-			var total, blocked, challenged uint64
-			if rows.Scan(&provider, &total, &blocked, &challenged) == nil {
-				blockRate := float64(0)
-				threatRate := float64(0)
-				if total > 0 {
-					blockRate = float64(blocked) / float64(total) * 100
-					threatRate = float64(blocked+challenged) / float64(total) * 100
-				}
-				resp.TopProviders = append(resp.TopProviders, ProviderInsight{
-					Provider: provider, Total: total, Blocked: blocked, Challenged: challenged,
-					BlockRate: blockRate, ThreatRate: threatRate,
-				})
-			}
-		}
-	}()
-
-	go func() {
-		defer wg.Done()
-		deviceQuery := `SELECT device_type, count() as cnt FROM waf_events
-			WHERE ` + where + ` AND device_type != ''
-			GROUP BY device_type ORDER BY cnt DESC`
-		rows, err := conn.Query(ctx, deviceQuery)
-		if err != nil {
-			return
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var device string
-			var cnt uint64
-			if rows.Scan(&device, &cnt) == nil {
-				resp.DeviceTypes = append(resp.DeviceTypes, DeviceInsight{Device: device, Count: cnt})
-			}
-		}
-	}()
-
-	go func() {
-		defer wg.Done()
-		osQuery := `SELECT os, count() as cnt FROM waf_events
-			WHERE ` + where + ` AND os != ''
-			GROUP BY os ORDER BY cnt DESC`
-		rows, err := conn.Query(ctx, osQuery)
-		if err != nil {
-			return
-		}
-		defer rows.Close()
-		for rows.Next() {
-			var os string
-			var cnt uint64
-			if rows.Scan(&os, &cnt) == nil {
-				resp.OSTypes = append(resp.OSTypes, OSInsight{OS: os, Count: cnt})
-			}
-		}
-	}()
-
-	wg.Wait()
-
-	if resp.TopIPs == nil {
-		resp.TopIPs = []IPInsight{}
+		respondError(w, http.StatusInternalServerError, "Failed to query dashboard insights")
+		return
 	}
-	if resp.TopHosts == nil {
-		resp.TopHosts = []HostInsight{}
-	}
-	if resp.TopCountries == nil {
-		resp.TopCountries = []CountryInsight{}
-	}
-	if resp.TopProviders == nil {
-		resp.TopProviders = []ProviderInsight{}
-	}
-	if resp.DeviceTypes == nil {
-		resp.DeviceTypes = []DeviceInsight{}
-	}
-	if resp.OSTypes == nil {
-		resp.OSTypes = []OSInsight{}
-	}
-
 	respondJSON(w, http.StatusOK, resp)
+}
+
+func (h *AnalyticsHandler) loadDashboardInsights(ctx context.Context, rangeParam, appID string) (DashboardInsightsResponse, error) {
+	query, args := buildDashboardInsightsQuery(rangeParam, appID)
+	trace := newAnalyticsQueryTrace("dashboard.insights", "grouped_dimensions", rangeParam, appID, config.GetAppConfig().LogInfo)
+	rows, err := h.logger.Conn().Query(trace.context(ctx), query, args...)
+	if err != nil {
+		trace.finish(err)
+		return DashboardInsightsResponse{}, err
+	}
+	defer rows.Close()
+
+	resp := DashboardInsightsResponse{
+		TopIPs: []IPInsight{}, TopHosts: []HostInsight{}, TopCountries: []CountryInsight{},
+		TopProviders: []ProviderInsight{}, DeviceTypes: []DeviceInsight{}, OSTypes: []OSInsight{},
+	}
+	for rows.Next() {
+		var dimension, value string
+		var total, blocked, challenged uint64
+		if err := rows.Scan(&dimension, &value, &total, &blocked, &challenged); err != nil {
+			trace.finish(err)
+			return DashboardInsightsResponse{}, err
+		}
+		trace.addResultRow()
+
+		switch dimension {
+		case "ip":
+			if len(resp.TopIPs) < 20 {
+				resp.TopIPs = append(resp.TopIPs, IPInsight{IP: value, Count: total})
+			}
+		case "host":
+			if len(resp.TopHosts) < 20 {
+				resp.TopHosts = append(resp.TopHosts, HostInsight{Host: value, Count: total})
+			}
+		case "country":
+			if len(resp.TopCountries) < 15 {
+				resp.TopCountries = append(resp.TopCountries, CountryInsight{Country: value, Total: total, Blocked: blocked, BlockRate: percent(blocked, total)})
+			}
+		case "provider":
+			if len(resp.TopProviders) < 15 {
+				resp.TopProviders = append(resp.TopProviders, ProviderInsight{Provider: value, Total: total, Blocked: blocked, Challenged: challenged, BlockRate: percent(blocked, total), ThreatRate: percent(blocked+challenged, total)})
+			}
+		case "device":
+			resp.DeviceTypes = append(resp.DeviceTypes, DeviceInsight{Device: value, Count: total})
+		case "os":
+			resp.OSTypes = append(resp.OSTypes, OSInsight{OS: value, Count: total})
+		}
+	}
+	if err := rows.Err(); err != nil {
+		trace.finish(err)
+		return DashboardInsightsResponse{}, err
+	}
+	trace.finish(nil)
+	return resp, nil
+}
+
+func percent(part, total uint64) float64 {
+	if total == 0 {
+		return 0
+	}
+	return float64(part) / float64(total) * 100
 }
 
 type ChallengeStatsResponse struct {
@@ -942,12 +897,29 @@ func (h *AnalyticsHandler) GetWAFStats(w http.ResponseWriter, r *http.Request) {
 		respondError(w, http.StatusServiceUnavailable, "ClickHouse not available")
 		return
 	}
-
 	rangeParam := r.URL.Query().Get("range")
 	if rangeParam == "" {
 		rangeParam = "7d"
 	}
+	if rangeParam != "1d" && rangeParam != "7d" && rangeParam != "30d" {
+		respondError(w, http.StatusBadRequest, "Invalid range")
+		return
+	}
+	defer startAnalyticsEndpointTrace("dashboard.waf_stats", rangeParam, "", config.GetAppConfig().LogInfo)()
+	stats, err := h.wafStatsCache.get(r.Context(), rangeParam, func(ctx context.Context) (WAFStatsResponse, error) {
+		return h.loadWAFStats(ctx, rangeParam)
+	})
+	if err != nil {
+		if r.Context().Err() != nil {
+			return
+		}
+		respondError(w, http.StatusInternalServerError, "Failed to query WAF stats")
+		return
+	}
+	respondJSON(w, http.StatusOK, stats)
+}
 
+func (h *AnalyticsHandler) loadWAFStats(ctx context.Context, rangeParam string) (WAFStatsResponse, error) {
 	var interval string
 	switch rangeParam {
 	case "1d":
@@ -967,29 +939,32 @@ func (h *AnalyticsHandler) GetWAFStats(w http.ResponseWriter, r *http.Request) {
 		WHERE ts >= now() - toIntervalDay(` + interval + `)`
 
 	var blocked, challenged uint64
-	row := h.logger.Conn().QueryRow(context.Background(), query)
+	trace := newAnalyticsQueryTrace("dashboard.waf_stats", "waf_stats", rangeParam, "", config.GetAppConfig().LogInfo)
+	row := h.logger.Conn().QueryRow(trace.context(ctx), query)
 	if err := row.Scan(&blocked, &challenged); err != nil {
-		respondError(w, http.StatusInternalServerError, "Failed to query WAF stats")
-		return
+		trace.finish(err)
+		return WAFStatsResponse{}, err
 	}
+	trace.addResultRow()
+	trace.finish(nil)
 
-	respondJSON(w, http.StatusOK, WAFStatsResponse{Blocked: blocked, Challenged: challenged})
+	return WAFStatsResponse{Blocked: blocked, Challenged: challenged}, nil
 }
 
 type ThreatIPEntry struct {
-	IP        string  `json:"ip"`
-	Country   string  `json:"country"`
-	ASNOrg    string  `json:"asn_org"`
-	Total     uint64  `json:"total"`
-	Blocked   uint64  `json:"blocked"`
-	Challenged uint64 `json:"challenged"`
+	IP         string  `json:"ip"`
+	Country    string  `json:"country"`
+	ASNOrg     string  `json:"asn_org"`
+	Total      uint64  `json:"total"`
+	Blocked    uint64  `json:"blocked"`
+	Challenged uint64  `json:"challenged"`
 	BlockRate  float64 `json:"block_rate"`
 }
 
 type ThreatIPResponse struct {
-	Items      []ThreatIPEntry `json:"items"`
-	TotalIPs   uint64          `json:"total_ips"`
-	TotalEvents uint64         `json:"total_events"`
+	Items       []ThreatIPEntry `json:"items"`
+	TotalIPs    uint64          `json:"total_ips"`
+	TotalEvents uint64          `json:"total_events"`
 }
 
 func (h *AnalyticsHandler) GetThreatIPs(w http.ResponseWriter, r *http.Request) {
@@ -1212,10 +1187,10 @@ type ScoreBucket struct {
 }
 
 type CategoryTrend struct {
-	Label         string `json:"label"`
-	IPReputation  uint64 `json:"ip_reputation"`
-	BotDetection  uint64 `json:"bot_detection"`
-	WAFAnomaly    uint64 `json:"waf_anomaly"`
+	Label           string `json:"label"`
+	IPReputation    uint64 `json:"ip_reputation"`
+	BotDetection    uint64 `json:"bot_detection"`
+	WAFAnomaly      uint64 `json:"waf_anomaly"`
 	ProtocolAnomaly uint64 `json:"protocol_anomaly"`
 }
 
@@ -1247,64 +1222,49 @@ func (h *AnalyticsHandler) GetThreatSummary(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	where, _, bucketFn, bucketCount := rangeToWhereClause(rangeParam)
+	_, _, bucketFn, bucketCount := rangeToWhereClause(rangeParam)
 
-	appID := r.URL.Query().Get("app_id")
-	if appID != "" {
-		where += " AND app_id = '" + sanitizeAppID(appID) + "'"
+	filter := trendWindowClause(rangeParam, bucketCount)
+	if appID := r.URL.Query().Get("app_id"); appID != "" {
+		filter += " AND app_id = '" + sanitizeAppID(appID) + "'"
 	}
 
-	buckets := []ScoreBucket{
-		{Range: "0–19"},
-		{Range: "20–39"},
-		{Range: "40–49"},
-		{Range: "50–59"},
-		{Range: "60–79"},
-		{Range: "80–100"},
+	buckets := make([]ScoreBucket, 0, len(threatScoreBuckets))
+	countExprs := make([]string, 0, len(threatScoreBuckets))
+	for _, def := range threatScoreBuckets {
+		buckets = append(buckets, ScoreBucket{Range: def.Range})
+		countExprs = append(countExprs, scoreBucketCountExpr(def))
 	}
 
-	scoreQuery := `SELECT pipeline_trace
+	scoreQuery := fmt.Sprintf(`SELECT %s
 	FROM waf_events
-	WHERE ` + where + `
-		AND pipeline_trace != ''
+	WHERE %s
 		AND action IN ('block', 'challenge', 'allow')
-	LIMIT 10000`
+		AND score >= %d`, strings.Join(countExprs, ", "), filter, threatScoreBuckets[0].Min)
 
 	scoreRows, err := h.logger.Conn().Query(context.Background(), scoreQuery)
+	if err != nil {
+		config.GetAppConfig().LogError("[ThreatSummary] score distribution query failed (range=%s): %v", rangeParam, err)
+	}
 	if err == nil {
 		defer scoreRows.Close()
-		for scoreRows.Next() {
-			var traceStr string
-			if err := scoreRows.Scan(&traceStr); err != nil {
-				continue
+		if scoreRows.Next() {
+			counts := make([]uint64, len(buckets))
+			dests := make([]any, 0, len(counts))
+			for i := range counts {
+				dests = append(dests, &counts[i])
 			}
-			score := extractScoreFromTrace(traceStr)
-			if score < 0 {
-				continue
+			if scanErr := scoreRows.Scan(dests...); scanErr == nil {
+				for i, count := range counts {
+					buckets[i].Count = count
+				}
+			} else {
+				config.GetAppConfig().LogError("[ThreatSummary] score distribution scan failed (range=%s): %v", rangeParam, scanErr)
 			}
-			switch {
-			case score <= 19:
-				buckets[0].Count++
-			case score <= 39:
-				buckets[1].Count++
-			case score <= 49:
-				buckets[2].Count++
-			case score <= 59:
-				buckets[3].Count++
-			case score <= 79:
-				buckets[4].Count++
-			default:
-				buckets[5].Count++
-			}
+		} else if rowErr := scoreRows.Err(); rowErr != nil {
+			config.GetAppConfig().LogError("[ThreatSummary] score distribution query failed (range=%s): %v", rangeParam, rowErr)
 		}
 	}
-
-	trendQuery := `SELECT ` + bucketFn + ` as t, reason
-	FROM waf_events
-	WHERE ` + where + `
-		AND action IN ('block', 'challenge')
-		AND reason != ''
-	LIMIT 20000`
 
 	isMinuteBucket := rangeParam == "5min" || rangeParam == "15min" || rangeParam == "1h"
 	var timeFormat string
@@ -1316,63 +1276,65 @@ func (h *AnalyticsHandler) GetThreatSummary(w http.ResponseWriter, r *http.Reque
 		timeFormat = "2006-01-02"
 	}
 
+	trendQuery := `SELECT ` + bucketFn + ` AS t,
+		` + categoryReasonCountExpr("ip_reputation") + ` AS ip_reputation,
+		` + categoryReasonCountExpr("bot_detection") + ` AS bot_detection,
+		` + categoryReasonCountExpr("waf_rule") + ` AS waf_anomaly,
+		` + categoryReasonCountExpr("protocol_anomaly") + ` AS protocol_anomaly
+	FROM waf_events
+	WHERE ` + filter + `
+		AND action IN ('block', 'challenge')
+		AND reason != ''
+	GROUP BY t
+	ORDER BY t`
+
 	trendMap := make(map[string]*CategoryTrend)
-
-	// Accumulators for category score totals.
-	var totalScoreIPRep, totalScoreBot, totalScoreWAF, totalScoreProto int64
-
 	trendRows, err := h.logger.Conn().Query(context.Background(), trendQuery)
+	if err != nil {
+		config.GetAppConfig().LogError("[ThreatSummary] category trend query failed (range=%s): %v", rangeParam, err)
+	}
 	if err == nil {
 		defer trendRows.Close()
 		for trendRows.Next() {
 			var t time.Time
-			var reason string
-			if err := trendRows.Scan(&t, &reason); err != nil {
+			point := CategoryTrend{}
+			if err := trendRows.Scan(&t, &point.IPReputation, &point.BotDetection, &point.WAFAnomaly, &point.ProtocolAnomaly); err != nil {
 				continue
 			}
-			key := t.Format(timeFormat)
-			if trendMap[key] == nil {
-				trendMap[key] = &CategoryTrend{Label: formatLabelForRange(t, rangeParam)}
-			}
-
-			// Count all categories present in this event and accumulate scores.
-			segments := splitReason(reason)
-			seen := make(map[string]bool)
-			for _, seg := range segments {
-				name, hasScore := parseReasonSegment(seg)
-				if name == "" || name == "total" || name == "scoring_engine" {
-					continue
-				}
-				normalized := normalizeCategory(name)
-				if normalized == "" || seen[normalized] {
-					continue
-				}
-				seen[normalized] = true
-
-				score := 0
-				if hasScore {
-					score = extractSegmentScore(seg)
-				}
-
-				switch normalized {
-				case "ip_reputation":
-					trendMap[key].IPReputation++
-					totalScoreIPRep += int64(score)
-				case "bot_detection":
-					trendMap[key].BotDetection++
-					totalScoreBot += int64(score)
-				case "waf_rule":
-					trendMap[key].WAFAnomaly++
-					totalScoreWAF += int64(score)
-				case "protocol_anomaly":
-					trendMap[key].ProtocolAnomaly++
-					totalScoreProto += int64(score)
-				}
-			}
+			point.Label = formatLabelForRange(t, rangeParam)
+			trendMap[t.Format(timeFormat)] = &point
+		}
+		if rowErr := trendRows.Err(); rowErr != nil {
+			config.GetAppConfig().LogError("[ThreatSummary] category trend query failed (range=%s): %v", rangeParam, rowErr)
 		}
 	}
 
-	trend := generateCategoryTrendBuckets(rangeParam, bucketCount, trendMap, timeFormat, isMinuteBucket)
+	trend := generateCategoryTrendBuckets(rangeParam, bucketCount, trendMap, timeFormat, time.Now())
+
+	avgQuery := `SELECT ` + categoryScoreSumExpr("ip_reputation") + `,
+		` + categoryScoreSumExpr("bot_detection") + `,
+		` + categoryScoreSumExpr("waf_rule") + `,
+		` + categoryScoreSumExpr("protocol_anomaly") + `
+	FROM waf_events
+	WHERE ` + filter + `
+		AND action IN ('block', 'challenge')
+		AND reason != ''`
+
+	var totalScoreIPRep, totalScoreBot, totalScoreWAF, totalScoreProto int64
+	avgRows, err := h.logger.Conn().Query(context.Background(), avgQuery)
+	if err != nil {
+		config.GetAppConfig().LogError("[ThreatSummary] category average query failed (range=%s): %v", rangeParam, err)
+	}
+	if err == nil {
+		defer avgRows.Close()
+		if avgRows.Next() {
+			if scanErr := avgRows.Scan(&totalScoreIPRep, &totalScoreBot, &totalScoreWAF, &totalScoreProto); scanErr != nil {
+				config.GetAppConfig().LogError("[ThreatSummary] category average scan failed (range=%s): %v", rangeParam, scanErr)
+			}
+		} else if rowErr := avgRows.Err(); rowErr != nil {
+			config.GetAppConfig().LogError("[ThreatSummary] category average query failed (range=%s): %v", rangeParam, rowErr)
+		}
+	}
 
 	var avg CategoryAverage
 	totalAvg := float64(totalScoreIPRep) + float64(totalScoreBot) + float64(totalScoreWAF) + float64(totalScoreProto)
@@ -1389,45 +1351,6 @@ func (h *AnalyticsHandler) GetThreatSummary(w http.ResponseWriter, r *http.Reque
 		CategoryAvg:       avg,
 	})
 }
-
-func extractScoreFromTrace(traceStr string) int {
-	const scoreKey = `"score":`
-	idx := 0
-	for idx < len(traceStr) {
-		pos := indexString(traceStr[idx:], scoreKey)
-		if pos < 0 {
-			break
-		}
-		pos += idx + len(scoreKey)
-		if pos >= len(traceStr) {
-			break
-		}
-		negative := false
-		if traceStr[pos] == '-' {
-			negative = true
-			pos++
-		}
-		end := pos
-		for end < len(traceStr) && traceStr[end] >= '0' && traceStr[end] <= '9' {
-			end++
-		}
-		if end > pos {
-			val := 0
-			for i := pos; i < end; i++ {
-				val = val*10 + int(traceStr[i]-'0')
-			}
-			if negative {
-				val = -val
-			}
-			if val >= 0 {
-				return val
-			}
-		}
-		idx = pos
-	}
-	return -1
-}
-
 func indexString(s, sub string) int {
 	if len(sub) > len(s) {
 		return -1
@@ -1440,44 +1363,105 @@ func indexString(s, sub string) int {
 	return -1
 }
 
-func generateCategoryTrendBuckets(rangeParam string, bucketCount int, dataMap map[string]*CategoryTrend, timeFormat string, isMinute bool) []CategoryTrend {
-	var data []CategoryTrend
-	now := time.Now()
+type scoreBucketDef struct {
+	Range string
+	Min   int
+	Max   int
+}
 
-	if isMinute {
-		// minute-level buckets
-		for i := bucketCount - 1; i >= 0; i-- {
-			t := now.Add(-time.Duration(i) * time.Minute)
-			t = t.Truncate(time.Minute)
-			key := t.Format(timeFormat)
-			if p, ok := dataMap[key]; ok {
-				data = append(data, *p)
-			} else {
-				data = append(data, CategoryTrend{Label: formatLabelForRange(t, rangeParam)})
-			}
+var threatScoreBuckets = []scoreBucketDef{
+	{Range: "0–19", Min: 0, Max: 19},
+	{Range: "20–39", Min: 20, Max: 39},
+	{Range: "40–49", Min: 40, Max: 49},
+	{Range: "50–59", Min: 50, Max: 59},
+	{Range: "60–79", Min: 60, Max: 79},
+	{Range: "80–100", Min: 80, Max: 100},
+}
+
+var categoryReasonPatterns = map[string][]string{
+	"ip_reputation":    {"ip_reputation", "datacenter_asn", "cloud_provider"},
+	"bot_detection":    {"bot_detection", "bot_score", "bot_composite"},
+	"waf_rule":         {"waf_anomaly", "owasp_crs%"},
+	"protocol_anomaly": {"protocol_anomaly"},
+}
+
+func scoreBucketCountExpr(def scoreBucketDef) string {
+	return fmt.Sprintf("countIf(score >= %d AND score <= %d)", def.Min, def.Max)
+}
+
+func reasonPatternCovers(pattern, name string) bool {
+	if strings.HasSuffix(pattern, "%") {
+		return strings.HasPrefix(name, strings.TrimSuffix(pattern, "%"))
+	}
+	return pattern == name
+}
+
+func reasonScoreRegex(pattern string) string {
+	if strings.HasSuffix(pattern, "%") {
+		return strings.TrimSuffix(pattern, "%") + "[A-Za-z0-9_-]*"
+	}
+	return pattern
+}
+
+func categoryReasonCountExpr(category string) string {
+	return "countIf(" + categoryReasonPredicate(category) + ")"
+}
+
+func categoryReasonPredicate(category string) string {
+	patterns := categoryReasonPatterns[category]
+	parts := make([]string, 0, len(patterns))
+	for _, pattern := range patterns {
+		parts = append(parts, "reason LIKE '%"+pattern+":%'")
+	}
+	return "(" + strings.Join(parts, " OR ") + ")"
+}
+
+func categoryScoreSumExpr(category string) string {
+	patterns := categoryReasonPatterns[category]
+	parts := make([]string, 0, len(patterns))
+	for _, pattern := range patterns {
+		parts = append(parts, "ifNull(sum(toInt64OrZero(extract(reason, '"+reasonScoreRegex(pattern)+":(-?[0-9]+)'))), 0)")
+	}
+	return "(" + strings.Join(parts, " + ") + ")"
+}
+
+func trendWindowClause(rangeParam string, bucketCount int) string {
+	span := bucketCount - 1
+	if span < 1 {
+		span = 1
+	}
+	switch rangeParam {
+	case "5min", "15min", "1h":
+		return fmt.Sprintf("ts >= toStartOfMinute(now()) - interval %d minute", span)
+	case "1d":
+		return fmt.Sprintf("ts >= toStartOfHour(now()) - interval %d hour", span)
+	default:
+		return fmt.Sprintf("ts >= toDate(now()) - interval %d day", span)
+	}
+}
+
+func trendBucketStart(rangeParam string, now time.Time, back int) time.Time {
+	switch rangeParam {
+	case "5min", "15min", "1h":
+		return now.Add(-time.Duration(back) * time.Minute).Truncate(time.Minute)
+	case "1d":
+		t := now.Add(-time.Duration(back) * time.Hour)
+		return time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), 0, 0, 0, t.Location())
+	default:
+		t := now.AddDate(0, 0, -back)
+		return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, t.Location())
+	}
+}
+
+func generateCategoryTrendBuckets(rangeParam string, bucketCount int, dataMap map[string]*CategoryTrend, timeFormat string, now time.Time) []CategoryTrend {
+	data := make([]CategoryTrend, 0, bucketCount)
+	for i := bucketCount - 1; i >= 0; i-- {
+		t := trendBucketStart(rangeParam, now, i)
+		if point, ok := dataMap[t.Format(timeFormat)]; ok {
+			data = append(data, *point)
+			continue
 		}
-	} else if rangeParam == "1d" {
-		for i := bucketCount - 1; i >= 0; i-- {
-			t := now.Add(-time.Duration(i) * time.Hour)
-			t = time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), 0, 0, 0, t.Location())
-			key := t.Format(timeFormat)
-			if p, ok := dataMap[key]; ok {
-				data = append(data, *p)
-			} else {
-				data = append(data, CategoryTrend{Label: formatLabelForRange(t, rangeParam)})
-			}
-		}
-	} else {
-		for i := bucketCount - 1; i >= 0; i-- {
-			t := now.AddDate(0, 0, -i)
-			t = time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, t.Location())
-			key := t.Format(timeFormat)
-			if p, ok := dataMap[key]; ok {
-				data = append(data, *p)
-			} else {
-				data = append(data, CategoryTrend{Label: formatLabelForRange(t, rangeParam)})
-			}
-		}
+		data = append(data, CategoryTrend{Label: formatLabelForRange(t, rangeParam)})
 	}
 	return data
 }

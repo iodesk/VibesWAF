@@ -16,7 +16,7 @@ const (
 	maxLogBackups = 3
 )
 
-const Version = "1.0.9"
+const Version = "1.0.10"
 
 type AppConfig struct {
 	Debug                  bool
@@ -30,12 +30,12 @@ type AppConfig struct {
 	mu                     sync.RWMutex
 
 	// Demo mode configuration
-	DemoMode      bool
-	DemoDomain    string // immortal domain, never deleted on reset
-	ResetIntervalH int   // 0 = disabled, >0 = reset every N hours
-	DemoUser      string // demo credentials shown on login page
-	DemoPass      string
-	ServerIP      string // public IP for domain pointing
+	DemoMode       bool
+	DemoDomain     string // immortal domain, never deleted on reset
+	ResetIntervalH int    // 0 = disabled, >0 = reset every N hours
+	DemoUser       string // demo credentials shown on login page
+	DemoPass       string
+	ServerIP       string // public IP for domain pointing
 
 	// Dashboard host — requests with this Host header are served the embedded UI.
 	// Example: panel.vibeswaf.com

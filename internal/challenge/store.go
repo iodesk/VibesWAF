@@ -14,7 +14,7 @@ const (
 )
 
 type solveRecord struct {
-	count    int
+	count       int
 	windowStart time.Time
 }
 
@@ -27,10 +27,10 @@ type Store struct {
 	stopCh     chan struct{}
 
 	// Rate limiting for challenge solves per IP
-	solveMu       sync.Mutex
-	solveTracker  map[string]*solveRecord
-	solveMax      int           // max solves per window
-	solveWindow   time.Duration // window duration
+	solveMu      sync.Mutex
+	solveTracker map[string]*solveRecord
+	solveMax     int           // max solves per window
+	solveWindow  time.Duration // window duration
 }
 
 func NewStore(ttl time.Duration, maxRetries int) *Store {

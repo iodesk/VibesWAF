@@ -34,7 +34,11 @@ func (h *TrustScorer) Handle(ctx *pipeline.Context) error {
 	}
 
 	if !ctx.ChallengePassed {
-		ctx.AddTrace(pipeline.StageTrace{Stage: "trust", Result: "SKIP"})
+		ctx.AddTrace(pipeline.StageTrace{
+			Stage:  "trust",
+			Result: "SKIP",
+			Reason: "No challenge passed - trust reduction not applied",
+		})
 		return nil
 	}
 

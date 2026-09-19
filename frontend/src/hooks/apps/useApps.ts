@@ -52,6 +52,18 @@ export function useDeleteApp() {
   });
 }
 
+export function useSetAppEnabled() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ appId, enabled }: { appId: string; enabled: boolean }) =>
+      wafApi.apps.setEnabled(appId, enabled),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['apps'] });
+    },
+  });
+}
+
 export function useToggleUnderAttackMode() {
   const queryClient = useQueryClient();
 

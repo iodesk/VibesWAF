@@ -2,10 +2,8 @@ package logger
 
 import "strings"
 
-
 func ParseUserAgent(ua string) (deviceType string, os string) {
 	uaLower := strings.ToLower(ua)
-
 
 	switch {
 	case strings.Contains(uaLower, "windows"):
@@ -21,7 +19,6 @@ func ParseUserAgent(ua string) (deviceType string, os string) {
 	default:
 		os = "other"
 	}
-
 
 	switch {
 	case strings.Contains(uaLower, "mobile") || strings.Contains(uaLower, "android") || strings.Contains(uaLower, "iphone"):

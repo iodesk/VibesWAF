@@ -20,8 +20,8 @@ default:                            → allow (no action)
 
 | Threshold | Default | Result |
 |-----------|---------|--------|
-| Block | 80 | 403 Forbidden |
-| Challenge | 50 | Slider challenge page |
+| Block | 70 | 403 Forbidden |
+| Challenge | 35 | Slider challenge page |
 | (below challenge) | — | Proxy to upstream |
 
 ---
@@ -93,7 +93,7 @@ After Phase 3 (or directly after Phase 1 if hard decision), Phase 4 handlers ren
 |--------|-----|-----|----------|-------|-------|----------|
 | 20 | 35 | 7 | 0 | 0 | 62 | CHALLENGE |
 | 25 | 30 | 40 | 0 | 0 | 95 | BLOCK |
-| 20 | 30 | 0 | 0 | -15 | 35 | ALLOW |
+| 20 | 30 | 0 | 0 | -15 | 35 | CHALLENGE |
 | 0 | 45→35 | 20 | 10 | 0 | 65 | CHALLENGE |
 | 0 | 0 | 5 | 0 | 0 | 5 | ALLOW |
 | 25 | 30 | 40 | 25 | -15 | 100→100 | BLOCK |
@@ -104,7 +104,7 @@ After Phase 3 (or directly after Phase 1 if hard decision), Phase 4 handlers ren
 
 ### More aggressive (catch more threats)
 ```json
-{ "block": 70, "challenge": 40 }
+{ "block": 60, "challenge": 25 }
 ```
 
 ### More permissive (reduce false positives)

@@ -72,6 +72,11 @@ export default function ScoringEngine() {
     setConfig({ ...config, trust: { ...config.trust, [field]: value } })
   }
 
+  const updateTrustText = (field: keyof ScoringConfig['trust'], value: string) => {
+    if (!config) return
+    setConfig({ ...config, trust: { ...config.trust, [field]: value } })
+  }
+
   if (isLoading || !config) {
     return (
       <div className="space-y-6 animate-in">
@@ -128,7 +133,7 @@ export default function ScoringEngine() {
               <div className="p-4 bg-muted/50 rounded-lg border border-border">
                 <div className="flex gap-3">
                   <Info className="w-4 h-4 text-muted-foreground flex-shrink-0 mt-0.5" />
-                  <p className="text-[10px] text-muted-foreground leading-relaxed">
+                  <p className="text-sm text-muted-foreground leading-relaxed">
                     When the cumulative risk score reaches a threshold, the corresponding action is triggered.
                     Thresholds must be ordered: Block &gt; Challenge &gt; Allow.
                   </p>
@@ -137,13 +142,13 @@ export default function ScoringEngine() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {[
-                  { key: 'block' as const, label: 'Block', desc: '403 Forbidden', color: 'text-red-600' },
-                  { key: 'challenge' as const, label: 'Challenge', desc: 'Browser Integrity Check', color: 'text-amber-600' },
+                  { key: 'block' as const, label: 'Block', desc: '403 Forbidden', color: 'text-danger' },
+                  { key: 'challenge' as const, label: 'Challenge', desc: 'Browser Integrity Check', color: 'text-warning' },
                 ].map(({ key, label, desc, color }) => (
                   <div key={key} className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <Label className={`text-xs font-bold ${color}`}>{label}</Label>
-                      <span className="text-[10px] text-muted-foreground">{desc}</span>
+                      <Label className={`font-bold ${color}`}>{label}</Label>
+                      <span className="text-sm text-muted-foreground">{desc}</span>
                     </div>
                     <div className="relative">
                       <Input
@@ -154,7 +159,7 @@ export default function ScoringEngine() {
                         onChange={(e) => updateThreshold(key, parseInt(e.target.value) || 0)}
                         className="h-12 bg-background border-input pl-4 pr-16 font-mono text-lg font-bold"
                       />
-                      <div className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-bold text-muted-foreground">
+                      <div className="absolute right-4 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground">
                         / 100
                       </div>
                     </div>
@@ -164,17 +169,17 @@ export default function ScoringEngine() {
 
               {/* Visual threshold bar */}
               <div className="space-y-2">
-                <Label className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Score Scale</Label>
+                <Label className="font-bold text-muted-foreground">Score Scale</Label>
                 <div className="relative h-8 rounded-lg overflow-hidden border border-border bg-muted/30">
                   <div className="absolute inset-0 flex">
-                    <div className="bg-emerald-500/10 border-r border-border/50" style={{ width: `${config.thresholds.challenge}%` }} />
-                    <div className="bg-amber-500/10 border-r border-border/50" style={{ width: `${config.thresholds.block - config.thresholds.challenge}%` }} />
-                    <div className="bg-red-500/10 flex-1" />
+                    <div className="bg-success/10 border-r border-border/50" style={{ width: `${config.thresholds.challenge}%` }} />
+                    <div className="bg-warning/10 border-r border-border/50" style={{ width: `${config.thresholds.block - config.thresholds.challenge}%` }} />
+                    <div className="bg-danger/10 flex-1" />
                   </div>
                   <div className="absolute inset-0 flex items-center justify-between px-4">
-                    <span className="text-[9px] font-bold text-emerald-600">ALLOW</span>
-                    <span className="text-[9px] font-bold text-amber-600">CHALLENGE</span>
-                    <span className="text-[9px] font-bold text-red-600">BLOCK</span>
+                    <span className="text-sm font-medium text-success">Allow</span>
+                    <span className="text-sm font-medium text-warning">Challenge</span>
+                    <span className="text-sm font-medium text-danger">Block</span>
                   </div>
                 </div>
               </div>
@@ -189,7 +194,7 @@ export default function ScoringEngine() {
                   <Sliders className="w-4 h-4 text-muted-foreground" />
                   <CardTitle className="text-sm font-bold">Category Weights</CardTitle>
                 </div>
-                <span className="text-[10px] font-mono text-muted-foreground">
+                <span className="text-sm font-mono text-muted-foreground">
                   Max possible: {totalMaxPossible}
                 </span>
               </div>
@@ -209,14 +214,14 @@ export default function ScoringEngine() {
                               className="scale-90"
                             />
                             <div>
-                              <p className="text-xs font-bold text-foreground">{label}</p>
-                              <p className="text-[10px] text-muted-foreground mt-0.5">{desc}</p>
+                              <p className="text-xs font-medium text-foreground">{label}</p>
+                              <p className="text-sm text-muted-foreground mt-0.5">{desc}</p>
                             </div>
                           </div>
                         </div>
                         <div className="flex items-center gap-4">
                           <div className="space-y-1">
-                            <Label className="text-[9px] font-bold text-muted-foreground uppercase">Max Score</Label>
+                            <Label className="font-bold text-muted-foreground">Max Score</Label>
                             <Input
                               type="number"
                               min={0}
@@ -228,7 +233,7 @@ export default function ScoringEngine() {
                             />
                           </div>
                           <div className="space-y-1">
-                            <Label className="text-[9px] font-bold text-muted-foreground uppercase">Multiplier</Label>
+                            <Label className="font-bold text-muted-foreground">Multiplier</Label>
                             <Input
                               type="number"
                               min={0}
@@ -261,7 +266,7 @@ export default function ScoringEngine() {
               <div className="p-4 bg-muted/50 rounded-lg border border-border">
                 <div className="flex gap-3">
                   <Info className="w-4 h-4 text-muted-foreground flex-shrink-0 mt-0.5" />
-                  <p className="text-[10px] text-muted-foreground leading-relaxed">
+                  <p className="text-sm text-muted-foreground leading-relaxed">
                     Trust signals reduce the total risk score. Verified users get lower scores,
                     reducing false positives for legitimate traffic. Use negative values.
                   </p>
@@ -276,13 +281,13 @@ export default function ScoringEngine() {
                 ].map(({ key, label, desc }) => (
                   <div key={key} className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0">
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-bold text-foreground">{label}</p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">{desc}</p>
+                      <p className="text-xs font-medium text-foreground">{label}</p>
+                      <p className="text-sm text-muted-foreground mt-0.5">{desc}</p>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
                       {key === 'trusted_history' && (
                         <div className="space-y-1">
-                          <Label className="text-[9px] font-bold text-muted-foreground uppercase">Threshold</Label>
+                          <Label className="font-bold text-muted-foreground">Threshold</Label>
                           <Input
                             type="number"
                             min={1}
@@ -294,7 +299,7 @@ export default function ScoringEngine() {
                         </div>
                       )}
                       <div className="space-y-1">
-                        <Label className="text-[9px] font-bold text-muted-foreground uppercase">Reduction</Label>
+                        <Label className="font-bold text-muted-foreground">Reduction</Label>
                         <div className="relative">
                           <Input
                             type="number"
@@ -304,12 +309,107 @@ export default function ScoringEngine() {
                             onChange={(e) => updateTrust(key, parseInt(e.target.value) || 0)}
                             className="w-20 h-8 text-xs font-mono font-bold border-input pr-8"
                           />
-                          <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[9px] font-bold text-emerald-600">pts</span>
+                          <span className="absolute right-2 top-1/2 -translate-y-1/2 text-sm font-medium text-success">pts</span>
                         </div>
                       </div>
                     </div>
                   </div>
                 ))}
+              </div>
+
+              <div className="px-6 pb-6 pt-5 border-t border-border/50">
+                <div className="mb-4">
+                  <p className="text-xs font-medium text-foreground">Trust History Violations</p>
+                  <p className="text-sm text-muted-foreground mt-0.5">
+                    The clean streak resets once a class reaches its threshold. Each class counts at most one
+                    violation per second per IP, so a threshold of 4 means four seconds of violating traffic.
+                    Set 0 to disable a class.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  {([
+                    { field: 'violation_waf_threshold' as const, label: 'WAF rules' },
+                    { field: 'violation_protocol_threshold' as const, label: 'Protocol anomaly' },
+                    { field: 'violation_header_threshold' as const, label: 'Header signals' },
+                  ]).map(({ field, label }) => (
+                    <div key={field} className="space-y-1">
+                      <Label className="font-bold text-muted-foreground">{label}</Label>
+                      <Input
+                        type="number"
+                        min={0}
+                        max={1000}
+                        value={config.trust[field]}
+                        onChange={(e) => updateTrust(field, parseInt(e.target.value) || 0)}
+                        className="w-full h-8 text-xs font-mono font-bold border-input text-center"
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+                  <div className="space-y-1">
+                    <Label className="font-bold text-muted-foreground">Ignored Rule IDs</Label>
+                    <Input
+                      value={config.trust.violation_ignore_rule_ids}
+                      onChange={(e) => updateTrustText('violation_ignore_rule_ids', e.target.value)}
+                      placeholder="920280,920281"
+                      className="w-full h-8 text-xs font-mono border-input"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="font-bold text-muted-foreground">Ignored Categories</Label>
+                    <Input
+                      value={config.trust.violation_ignore_categories}
+                      onChange={(e) => updateTrustText('violation_ignore_categories', e.target.value)}
+                      placeholder="protocol_enforcement"
+                      className="w-full h-8 text-xs font-mono border-input"
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-4 max-w-[12rem] space-y-1">
+                  <Label className="font-bold text-muted-foreground">Ignore Severity Below</Label>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={4}
+                    value={config.trust.violation_ignore_severity_below}
+                    onChange={(e) => updateTrust('violation_ignore_severity_below', parseInt(e.target.value) || 0)}
+                    className="w-full h-8 text-xs font-mono font-bold border-input text-center"
+                  />
+                </div>
+
+                <div className="mt-5 pt-4 border-t border-border/50">
+                  <div className="mb-4">
+                    <p className="text-xs font-medium text-foreground">Trust Timings</p>
+                    <p className="text-sm text-muted-foreground mt-0.5">
+                      0 keeps the built-in default (24 h / 1000 ms / 24 h / 60 s / 4 h) instead of disabling the expiry.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    {([
+                      { field: 'trusted_history_ttl_hours' as const, label: 'Streak TTL (h)' },
+                      { field: 'trusted_history_cooldown_ms' as const, label: 'Tick Cooldown (ms)' },
+                      { field: 'violation_ttl_hours' as const, label: 'Violation Counter TTL (h)' },
+                      { field: 'violation_reset_ttl_seconds' as const, label: 'Reset Msg TTL (s)' },
+                      { field: 'stable_session_ttl_hours' as const, label: 'Stable Session TTL (h)' },
+                    ]).map(({ field, label }) => (
+                      <div key={field} className="space-y-1">
+                        <Label className="font-bold text-muted-foreground">{label}</Label>
+                        <Input
+                          type="number"
+                          min={0}
+                          max={8760}
+                          value={config.trust[field]}
+                          onChange={(e) => updateTrust(field, parseInt(e.target.value) || 0)}
+                          className="w-full h-8 text-xs font-mono font-bold border-input text-center"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -319,7 +419,7 @@ export default function ScoringEngine() {
         <div className="hidden xl:block">
           <Card className="shadow-none border-border overflow-hidden sticky top-6">
             <CardHeader className="py-5 border-b border-border/50 bg-muted/30">
-              <CardTitle className="text-sm font-bold">Pipeline Flow</CardTitle>
+              <CardTitle className="text-xs font-bold">Pipeline Flow</CardTitle>
             </CardHeader>
             <CardContent className="p-5">
               <div className="space-y-3">
@@ -329,8 +429,8 @@ export default function ScoringEngine() {
                     <Zap className="w-3.5 h-3.5 text-foreground" />
                   </div>
                   <div>
-                    <p className="text-[11px] font-bold text-foreground">Request Incoming</p>
-                    <p className="text-[9px] text-muted-foreground">Normalized, GeoIP resolved</p>
+                    <p className="text-xs font-medium text-foreground">Request Incoming</p>
+                    <p className="text-xs text-muted-foreground">Normalized, GeoIP resolved</p>
                   </div>
                 </div>
 
@@ -339,21 +439,21 @@ export default function ScoringEngine() {
                 {/* Phase 1 */}
                 <div className="p-3 rounded-lg border">
                   <div className="flex items-center gap-2 mb-2">
-                    <div className="w-5 h-5 rounded bg-red-500/10 flex items-center justify-center">
-                      <Ban className="w-3 h-3 text-red-600" />
+                    <div className="w-5 h-5 rounded bg-danger/10 flex items-center justify-center">
+                      <Ban className="w-3 h-3 text-danger" />
                     </div>
-                    <p className="text-[11px] font-bold text-foreground">Phase 1 Hard Rules</p>
+                    <p className="text-xs font-medium text-foreground">Phase 1 Hard Rules</p>
                   </div>
                   <div className="space-y-1.5 pl-7">
-                    <p className="text-[10px] text-muted-foreground">• IP Access Rules</p>
-                    <p className="text-[10px] text-muted-foreground">• Rate Limit</p>
-                    <p className="text-[10px] text-muted-foreground">• Flood Protection</p>
-                    <p className="text-[10px] text-muted-foreground">• Decision Cache</p>
-                    <p className="text-[10px] text-muted-foreground">• Custom Rules (block/challenge)</p>
+                    <p className="text-xs text-muted-foreground">• IP Access Rules</p>
+                    <p className="text-xs text-muted-foreground">• Rate Limit</p>
+                    <p className="text-xs text-muted-foreground">• Flood Protection</p>
+                    <p className="text-xs text-muted-foreground">• Decision Cache</p>
+                    <p className="text-xs text-muted-foreground">• Custom Rules (block/challenge)</p>
                   </div>
                   <div className="mt-2 pl-7 space-y-1">
-                    <span className="text-[9px] font-bold text-red-600 bg-red-500/10 px-2 py-0.5 rounded">
-                      MATCH → BLOCK & STOP
+                    <span className="text-xs font-medium text-danger bg-danger/10 px-2 py-0.5 rounded">
+                      Match → Block & Stop
                     </span>
                   </div>
                 </div>
@@ -363,18 +463,18 @@ export default function ScoringEngine() {
                 {/* Flood Behavioral Info */}
                 <div className="p-3 rounded-lg border border-dashed border-muted-foreground/30 bg-muted/20">
                   <div className="flex items-center gap-2 mb-2">
-                    <div className="w-5 h-5 rounded bg-orange-500/10 flex items-center justify-center">
-                      <Zap className="w-3 h-3 text-orange-600" />
+                    <div className="w-5 h-5 rounded bg-warning/10 flex items-center justify-center">
+                      <Zap className="w-3 h-3 text-warning" />
                     </div>
-                    <p className="text-[11px] font-bold text-foreground">Behavioral Recording</p>
+                    <p className="text-xs font-medium text-foreground">Behavioral Recording</p>
                   </div>
                   <div className="space-y-1.5 pl-7">
-                    <p className="text-[10px] text-muted-foreground">• Attack Flood: WAF violations tracked per IP</p>
-                    <p className="text-[10px] text-muted-foreground">• Error Flood: upstream 4xx/5xx tracked per IP</p>
+                    <p className="text-xs text-muted-foreground">• Attack Flood: WAF violations tracked per IP</p>
+                    <p className="text-xs text-muted-foreground">• Error Flood: upstream 4xx/5xx tracked per IP</p>
                   </div>
                   <div className="mt-2 pl-7">
-                    <span className="text-[9px] font-bold text-orange-600 bg-orange-500/10 px-2 py-0.5 rounded">
-                      POST-RESPONSE → feeds Flood Protection
+                    <span className="text-xs font-medium text-warning bg-warning/10 px-2 py-0.5 rounded">
+                      Post-response → feeds Flood Protection
                     </span>
                   </div>
                 </div>
@@ -384,36 +484,36 @@ export default function ScoringEngine() {
                 {/* Phase 2 */}
                 <div className="p-3 rounded-lg border">
                   <div className="flex items-center gap-2 mb-2">
-                    <div className="w-5 h-5 rounded bg-blue-500/10 flex items-center justify-center">
-                      <Sliders className="w-3 h-3 text-blue-600" />
+                    <div className="w-5 h-5 rounded bg-primary/10 flex items-center justify-center">
+                      <Sliders className="w-3 h-3 text-primary" />
                     </div>
-                    <p className="text-[11px] font-bold text-foreground">Phase 2 Scoring</p>
+                    <p className="text-xs font-medium text-foreground">Phase 2 Scoring</p>
                   </div>
                   <div className="space-y-1.5 pl-7">
                     <div className="flex items-center justify-between">
-                      <p className="text-[10px] text-muted-foreground">• IP Reputation</p>
-                      <span className="text-[9px] font-mono text-muted-foreground">+{config.weights.ip_reputation.max_score} max</span>
+                      <p className="text-xs text-muted-foreground">• IP Reputation</p>
+                      <span className="text-xs font-mono text-muted-foreground">+{config.weights.ip_reputation.max_score} max</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <p className="text-[10px] text-muted-foreground">• Bot Detection</p>
-                      <span className="text-[9px] font-mono text-muted-foreground">+{config.weights.bot_detection.max_score} max</span>
+                      <p className="text-xs text-muted-foreground">• Bot Detection</p>
+                      <span className="text-xs font-mono text-muted-foreground">+{config.weights.bot_detection.max_score} max</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <p className="text-[10px] text-muted-foreground">• WAF Anomaly</p>
-                      <span className="text-[9px] font-mono text-muted-foreground">+{config.weights.waf_anomaly.max_score} max</span>
+                      <p className="text-xs text-muted-foreground">• WAF Anomaly</p>
+                      <span className="text-xs font-mono text-muted-foreground">+{config.weights.waf_anomaly.max_score} max</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <p className="text-[10px] text-muted-foreground">• Protocol Anomaly</p>
-                      <span className="text-[9px] font-mono text-muted-foreground">+{config.weights.protocol_anomaly.max_score} max</span>
+                      <p className="text-xs text-muted-foreground">• Protocol Anomaly</p>
+                      <span className="text-xs font-mono text-muted-foreground">+{config.weights.protocol_anomaly.max_score} max</span>
                     </div>
                     <div className="flex items-center justify-between border-t border-border/50 pt-1.5 mt-1.5">
-                      <p className="text-[10px] text-emerald-600 font-medium">• Trust Reduction</p>
-                      <span className="text-[9px] font-mono text-emerald-600">active</span>
+                      <p className="text-xs text-success font-medium">• Trust Reduction</p>
+                      <span className="text-xs font-mono text-success">active</span>
                     </div>
                   </div>
                   <div className="mt-2 pl-7">
-                    <span className="text-[9px] font-bold text-emerald-600 bg-blue-500/10 px-2 py-0.5 rounded">
-                      CUMULATIVE → total score
+                    <span className="text-xs font-medium text-success bg-primary/10 px-2 py-0.5 rounded">
+                      Cumulative → total score
                     </span>
                   </div>
                 </div>
@@ -423,23 +523,23 @@ export default function ScoringEngine() {
                 {/* Phase 3 */}
                 <div className="p-3 rounded-lg border">
                   <div className="flex items-center gap-2 mb-2">
-                    <div className="w-5 h-5 rounded bg-amber-500/10 flex items-center justify-center">
-                      <Target className="w-3 h-3 text-amber-600" />
+                    <div className="w-5 h-5 rounded bg-warning/10 flex items-center justify-center">
+                      <Target className="w-3 h-3 text-warning" />
                     </div>
-                    <p className="text-[11px] font-bold text-foreground">Phase 3 Decision</p>
+                    <p className="text-xs font-medium text-foreground">Phase 3 Decision</p>
                   </div>
                   <div className="space-y-1.5 pl-7">
                     <div className="flex items-center justify-between">
-                      <p className="text-[10px] text-red-600 font-medium">≥ {config.thresholds.block}</p>
-                      <span className="text-[9px] font-bold text-red-600">BLOCK</span>
+                      <p className="text-xs text-danger font-medium">≥ {config.thresholds.block}</p>
+                      <span className="text-xs font-medium text-danger">Block</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <p className="text-[10px] text-amber-600 font-medium">≥ {config.thresholds.challenge}</p>
-                      <span className="text-[9px] font-bold text-amber-600">CHALLENGE</span>
+                      <p className="text-xs text-warning font-medium">≥ {config.thresholds.challenge}</p>
+                      <span className="text-xs font-medium text-warning">Challenge</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <p className="text-[10px] text-emerald-600 font-medium">&lt; {config.thresholds.challenge}</p>
-                      <span className="text-[9px] font-bold text-emerald-600">ALLOW</span>
+                      <p className="text-xs text-success font-medium">&lt; {config.thresholds.challenge}</p>
+                      <span className="text-xs font-medium text-success">Allow</span>
                     </div>
                   </div>
                 </div>
@@ -448,38 +548,38 @@ export default function ScoringEngine() {
 
                 {/* Phase 4 */}
                 <div className="flex items-center gap-3 p-3 rounded-lg border">
-                  <div className="w-7 h-7 rounded-full bg-emerald-500/10 flex items-center justify-center shrink-0">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                  <div className="w-7 h-7 rounded-full bg-success/10 flex items-center justify-center shrink-0">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-success" />
                   </div>
                   <div>
-                    <p className="text-[11px] font-bold text-foreground">Phase 4 Response</p>
-                    <p className="text-[9px] text-muted-foreground">Block page / Challenge / Proxy upstream</p>
+                    <p className="text-xs font-medium text-foreground">Phase 4 Response</p>
+                    <p className="text-xs text-muted-foreground">Block page / Challenge / Proxy upstream</p>
                   </div>
                 </div>
 
                 {/* Legend */}
                 <div className="mt-4 pt-4 border-t border-border/50">
-                  <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider mb-2">Legend</p>
+                  <p className="text-xs font-medium text-muted-foreground mb-2">Legend</p>
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-red-600" />
-                      <span className="text-[10px] text-muted-foreground">Hard rules: instant, deterministic</span>
+                      <div className="w-2 h-2 rounded-full bg-danger" />
+                      <span className="text-xs text-muted-foreground">Hard rules: instant, deterministic</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-orange-600" />
-                      <span className="text-[10px] text-muted-foreground">Behavioral: post-response IP tracking</span>
+                      <div className="w-2 h-2 rounded-full bg-warning" />
+                      <span className="text-xs text-muted-foreground">Behavioral: post-response IP tracking</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-blue-600" />
-                      <span className="text-[10px] text-muted-foreground">Scoring: cumulative, all stages run</span>
+                      <div className="w-2 h-2 rounded-full bg-primary" />
+                      <span className="text-xs text-muted-foreground">Scoring: cumulative, all stages run</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-amber-600" />
-                      <span className="text-[10px] text-muted-foreground">Decision: score vs thresholds</span>
+                      <div className="w-2 h-2 rounded-full bg-warning" />
+                      <span className="text-xs text-muted-foreground">Decision: score vs thresholds</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-emerald-600" />
-                      <span className="text-[10px] text-muted-foreground">Response: serve action to client</span>
+                      <div className="w-2 h-2 rounded-full bg-success" />
+                      <span className="text-xs text-muted-foreground">Response: serve action to client</span>
                     </div>
                   </div>
                 </div>

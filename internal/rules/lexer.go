@@ -6,7 +6,6 @@ import (
 	"unicode"
 )
 
-
 type TokenType int
 
 const (
@@ -22,20 +21,17 @@ const (
 	TokenError
 )
 
-
 type Token struct {
 	Type  TokenType
 	Value string
 	Pos   int
 }
 
-
 type Lexer struct {
 	input  string
 	pos    int
 	tokens []Token
 }
-
 
 func NewLexer(input string) *Lexer {
 	return &Lexer{
@@ -45,26 +41,25 @@ func NewLexer(input string) *Lexer {
 	}
 }
 
-
 func (l *Lexer) Tokenize() ([]Token, error) {
 	for l.pos < len(l.input) {
 		l.skipWhitespace()
-		
+
 		if l.pos >= len(l.input) {
 			break
 		}
-		
+
 		ch := l.input[l.pos]
-		
+
 		switch {
 		case ch == '(':
 			l.tokens = append(l.tokens, Token{Type: TokenLParen, Value: "(", Pos: l.pos})
 			l.pos++
-			
+
 		case ch == ')':
 			l.tokens = append(l.tokens, Token{Type: TokenRParen, Value: ")", Pos: l.pos})
 			l.pos++
-			
+
 		case ch == '"':
 
 			value, err := l.readString()
@@ -72,7 +67,7 @@ func (l *Lexer) Tokenize() ([]Token, error) {
 				return nil, err
 			}
 			l.tokens = append(l.tokens, Token{Type: TokenValue, Value: value, Pos: l.pos})
-			
+
 		case ch == '[':
 
 			value, err := l.readArray()
@@ -80,11 +75,11 @@ func (l *Lexer) Tokenize() ([]Token, error) {
 				return nil, err
 			}
 			l.tokens = append(l.tokens, Token{Type: TokenValue, Value: value, Pos: l.pos})
-			
+
 		case unicode.IsLetter(rune(ch)) || ch == '.':
 
 			word := l.readWord()
-			
+
 			switch strings.ToUpper(word) {
 			case "AND":
 				l.tokens = append(l.tokens, Token{Type: TokenAnd, Value: word, Pos: l.pos})
@@ -103,7 +98,7 @@ func (l *Lexer) Tokenize() ([]Token, error) {
 					l.tokens = append(l.tokens, Token{Type: TokenField, Value: word, Pos: l.pos})
 				}
 			}
-			
+
 		case unicode.IsDigit(rune(ch)):
 
 			value := l.readNumber()
@@ -115,12 +110,12 @@ func (l *Lexer) Tokenize() ([]Token, error) {
 			} else {
 				l.tokens = append(l.tokens, Token{Type: TokenValue, Value: value, Pos: l.pos})
 			}
-			
+
 		default:
 			return nil, fmt.Errorf("unexpected character '%c' at position %d", ch, l.pos)
 		}
 	}
-	
+
 	l.tokens = append(l.tokens, Token{Type: TokenEOF, Value: "", Pos: l.pos})
 	return l.tokens, nil
 }
@@ -147,7 +142,7 @@ func (l *Lexer) readWord() string {
 func (l *Lexer) readString() (string, error) {
 	l.pos++
 	start := l.pos
-	
+
 	for l.pos < len(l.input) {
 		if l.input[l.pos] == '"' {
 			value := l.input[start:l.pos]
@@ -160,14 +155,14 @@ func (l *Lexer) readString() (string, error) {
 			l.pos++
 		}
 	}
-	
+
 	return "", fmt.Errorf("unterminated string at position %d", start)
 }
 
 func (l *Lexer) readArray() (string, error) {
 	start := l.pos
 	l.pos++
-	
+
 	depth := 1
 	for l.pos < len(l.input) {
 		ch := l.input[l.pos]
@@ -182,7 +177,7 @@ func (l *Lexer) readArray() (string, error) {
 		}
 		l.pos++
 	}
-	
+
 	return "", fmt.Errorf("unterminated array at position %d", start)
 }
 
@@ -203,7 +198,7 @@ func (l *Lexer) isOperator(word string) bool {
 		"gt", "lt", "gte", "lte",
 		"exists", "not_exists",
 	}
-	
+
 	for _, op := range operators {
 		if word == op {
 			return true

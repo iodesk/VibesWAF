@@ -1,16 +1,13 @@
 package pipeline
 
-
 type Decision struct {
 	Action   string
 	Source   string
 	Reason   string
 	Metadata map[string]interface{}
 
-
 	SkipPhases []string
 }
-
 
 const (
 	ActionRankBlock     = 4
@@ -19,7 +16,6 @@ const (
 	ActionRankLog       = 1
 	ActionRankNone      = 0
 )
-
 
 func NewDecision(action, source, reason string) Decision {
 	return Decision{
@@ -37,7 +33,6 @@ func NewSkipDecision(source string, skipPhases []string) Decision {
 	}
 }
 
-
 func GetActionRank(action string) int {
 	switch action {
 	case "block":
@@ -53,14 +48,11 @@ func GetActionRank(action string) int {
 	}
 }
 
-
-
 func ResolveDecision(current, new Decision) Decision {
 
 	if new.Action == "skip" {
 		return current
 	}
-
 
 	currentRank := GetActionRank(current.Action)
 	newRank := GetActionRank(new.Action)

@@ -35,20 +35,20 @@ func NewPipelineError(action, stage, reason string) *PipelineError {
 }
 
 type Pipeline struct {
-	phase1        []Handler
-	phase2        []Handler
-	phase3        Handler
-	phase4        []Handler
-	scoringConfig *model.ScoringConfig
+	phase1           []Handler
+	phase2           []Handler
+	phase3           Handler
+	phase4           []Handler
+	scoringConfig    *model.ScoringConfig
 	getScoringConfig func() *model.ScoringConfig
 }
 
 type PipelineConfig struct {
-	Phase1        []Handler
-	Phase2        []Handler
-	Phase3        Handler
-	Phase4        []Handler
-	ScoringConfig *model.ScoringConfig
+	Phase1           []Handler
+	Phase2           []Handler
+	Phase3           Handler
+	Phase4           []Handler
+	ScoringConfig    *model.ScoringConfig
 	GetScoringConfig func() *model.ScoringConfig
 }
 

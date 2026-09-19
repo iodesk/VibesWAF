@@ -13,7 +13,6 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/joho/godotenv"
 	"github.com/iodesk/VibesWAF/internal/acme"
 	v1 "github.com/iodesk/VibesWAF/internal/api/v1"
 	"github.com/iodesk/VibesWAF/internal/cache"
@@ -28,6 +27,7 @@ import (
 	"github.com/iodesk/VibesWAF/internal/repository"
 	"github.com/iodesk/VibesWAF/internal/service"
 	"github.com/iodesk/VibesWAF/internal/stream"
+	"github.com/joho/godotenv"
 )
 
 func main() {
@@ -195,6 +195,8 @@ func main() {
 		return cachedFloodCfg
 	})
 
+	streamProxy.SetSessionLimiter(&streamLimits{flood: floodProtector, rate: rateLimitService})
+
 	botIPRangeFetcher := service.NewBotIPRangeFetcher(repos.BotIPRange)
 
 	botDetectionService := service.NewBotDetectionService(repos.BotPattern, repos.Settings, maxmindService, botIPRangeFetcher, redisClient)
@@ -304,7 +306,6 @@ func main() {
 		Addr:    httpPort,
 		Handler: router,
 	}
-
 	go func() {
 		appCfg.LogStartup("HTTP listening on %s", httpPort)
 		if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
@@ -355,6 +356,48 @@ func getEnvOrDefault(key, defaultValue string) string {
 		return val
 	}
 	return defaultValue
+}
+
+type streamLimits struct {
+	flood *ratelimit.FloodProtector
+	rate  *service.RateLimitService
+}
+
+func streamProfile(cfg model.RateLimitConfig, proto string) (model.RateLimitProfile, string) {
+	if proto == "stream_udp" {
+		return cfg.StreamUDP, "stream:udp:"
+	}
+	return cfg.StreamTCP, "stream:tcp:"
+}
+
+func (l *streamLimits) CheckStreamLimit(appID, clientIP, proto string) stream.LimitResult {
+	if l.rate == nil {
+		return stream.LimitResult{}
+	}
+
+	profile, prefix := streamProfile(l.rate.GetConfig(), proto)
+	if !profile.Enabled || profile.Count <= 0 || profile.Duration <= 0 {
+		return stream.LimitResult{}
+	}
+
+	if l.flood != nil && l.flood.IsChallenged(clientIP) {
+		return stream.LimitResult{Checked: true, Stage: "flood", Reason: "flood_penalty_active"}
+	}
+
+	allowed, _ := l.rate.AllowProfile(profile, prefix, appID, clientIP, "")
+	if allowed {
+		return stream.LimitResult{Allowed: true, Checked: true}
+	}
+
+	if l.flood != nil {
+		penalty := time.Duration(profile.ChallengeSec) * time.Second
+		if penalty <= 0 {
+			penalty = 5 * time.Minute
+		}
+		l.flood.SetChallenge(clientIP, penalty)
+	}
+
+	return stream.LimitResult{Checked: true, Reason: "rate_limit_exceeded"}
 }
 
 type maxmindAdapter struct {

@@ -41,8 +41,8 @@ All thresholds and reductions are configurable from the dashboard (Challenge Pag
 <signature>.<timestamp>.<trust_level>
 ```
 
-- Signature: HMAC-SHA256(IP + UA + timestamp + trust_level)[:32]
-- Backward compatible: old cookies without trust_level are treated as level 0
+- Signature: HMAC-SHA256(IP + UA + timestamp + trust_level) — the full 64 hex characters
+- Only the 3-part format is accepted: two-part legacy cookies and truncated signatures are rejected, and a timestamp more than 60s in the future is refused
 
 ## Trajectory Metrics
 

@@ -8,14 +8,11 @@ import (
 	"github.com/iodesk/VibesWAF/internal/rules"
 )
 
-
 type Validator struct{}
-
 
 func NewValidator() *Validator {
 	return &Validator{}
 }
-
 
 func (v *Validator) Validate(node *Node) error {
 	if node == nil {
@@ -42,18 +39,15 @@ func (v *Validator) Validate(node *Node) error {
 	}
 }
 
-
 func (v *Validator) validateComparison(node *Node) error {
 
 	if !v.isValidField(node.Field) {
 		return fmt.Errorf("unknown field: %s", node.Field)
 	}
 
-
 	if !v.isValidOperator(node.Operator) {
 		return fmt.Errorf("unknown operator: %s", node.Operator)
 	}
-
 
 	if node.Operator == "regex" || node.Operator == "not_regex" {
 		if err := v.validateRegex(toString(node.Value)); err != nil {
@@ -64,13 +58,11 @@ func (v *Validator) validateComparison(node *Node) error {
 	return nil
 }
 
-
 func (v *Validator) isValidField(field string) bool {
 
 	_, exists := rules.FieldRegistry[field]
 	return exists
 }
-
 
 func (v *Validator) isValidOperator(operator string) bool {
 	validOperators := []string{
@@ -89,13 +81,11 @@ func (v *Validator) isValidOperator(operator string) bool {
 	return false
 }
 
-
 func (v *Validator) validateRegex(pattern string) error {
 
 	if len(pattern) > 500 {
 		return fmt.Errorf("regex pattern too long (max 500 characters)")
 	}
-
 
 	dangerousPatterns := []string{
 		`(a+)+`,
@@ -110,7 +100,6 @@ func (v *Validator) validateRegex(pattern string) error {
 			return fmt.Errorf("regex pattern may cause ReDoS attack")
 		}
 	}
-
 
 	_, err := regexp.Compile(pattern)
 	if err != nil {

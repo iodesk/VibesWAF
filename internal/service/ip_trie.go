@@ -25,7 +25,7 @@ func (t *ipTrie) insert(cidr *net.IPNet, score int) {
 		return
 	}
 
-ones, _ := cidr.Mask.Size()
+	ones, _ := cidr.Mask.Size()
 	node := t.root
 	for i := 0; i < ones; i++ {
 		byteIdx := i / 8

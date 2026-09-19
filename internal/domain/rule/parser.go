@@ -5,12 +5,10 @@ import (
 	"strings"
 )
 
-
 type Parser struct {
 	tokens []Token
 	pos    int
 }
-
 
 func NewParser(tokens []Token) *Parser {
 	return &Parser{
@@ -19,11 +17,9 @@ func NewParser(tokens []Token) *Parser {
 	}
 }
 
-
 func (p *Parser) Parse() (*Node, error) {
 	return p.parseExpression()
 }
-
 
 func (p *Parser) parseExpression() (*Node, error) {
 	left, err := p.parseTerm()
@@ -48,7 +44,6 @@ func (p *Parser) parseExpression() (*Node, error) {
 	return left, nil
 }
 
-
 func (p *Parser) parseTerm() (*Node, error) {
 	left, err := p.parseFactor()
 	if err != nil {
@@ -72,7 +67,6 @@ func (p *Parser) parseTerm() (*Node, error) {
 	return left, nil
 }
 
-
 func (p *Parser) parseFactor() (*Node, error) {
 
 	if p.current().Type == TokenLogical && strings.ToUpper(p.current().Value) == "NOT" {
@@ -88,7 +82,6 @@ func (p *Parser) parseFactor() (*Node, error) {
 		}, nil
 	}
 
-
 	if p.current().Type == TokenLeftParen {
 		p.advance()
 		node, err := p.parseExpression()
@@ -102,10 +95,8 @@ func (p *Parser) parseFactor() (*Node, error) {
 		return node, nil
 	}
 
-
 	return p.parseCondition()
 }
-
 
 func (p *Parser) parseCondition() (*Node, error) {
 
@@ -121,7 +112,6 @@ func (p *Parser) parseCondition() (*Node, error) {
 	operator := p.current().Value
 	p.advance()
 
-
 	if operator == "exists" || operator == "not_exists" {
 		return &Node{
 			Type:     NodeComparison,
@@ -130,7 +120,6 @@ func (p *Parser) parseCondition() (*Node, error) {
 			Value:    nil,
 		}, nil
 	}
-
 
 	if operator == "in" || operator == "not_in" {
 		if p.current().Type == TokenLeftBracket {
@@ -146,7 +135,6 @@ func (p *Parser) parseCondition() (*Node, error) {
 			}, nil
 		}
 	}
-
 
 	var value interface{}
 	switch p.current().Type {
@@ -166,7 +154,6 @@ func (p *Parser) parseCondition() (*Node, error) {
 		Value:    value,
 	}, nil
 }
-
 
 func (p *Parser) parseList() ([]interface{}, error) {
 	if p.current().Type != TokenLeftBracket {
@@ -193,7 +180,6 @@ func (p *Parser) parseList() ([]interface{}, error) {
 		values = append(values, value)
 		p.advance()
 
-
 		if p.current().Type == TokenComma {
 			p.advance()
 		} else if p.current().Type != TokenRightBracket {
@@ -208,8 +194,6 @@ func (p *Parser) parseList() ([]interface{}, error) {
 
 	return values, nil
 }
-
-
 
 func (p *Parser) current() Token {
 	if p.pos >= len(p.tokens) {

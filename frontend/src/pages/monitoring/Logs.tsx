@@ -1,10 +1,10 @@
 import { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { useLogs, useApps } from '@/hooks/useApi'
+import { useLogPage, useApps, useScoringConfig } from '@/hooks/useApi'
 import type { LogEntry } from '@/lib/api/types'
 import { Button } from '@/components/ui/button'
 import { format } from 'date-fns'
-import { ChevronLeft, ChevronRight, Activity, GitBranch, X, ArrowRight, Copy, Check, Search, ChevronDown } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Activity, GitBranch, X, Copy, Check, Search, ChevronDown } from 'lucide-react'
 
 interface StageTrace {
   stage: string
@@ -62,23 +62,35 @@ function stageLabel(stage: string): string {
     waf_anomaly: 'WAF / OWASP CRS',
     protocol_anomaly: 'Protocol Anomaly',
     trusted_history: 'Trusted History',
+    trusted_history_violation: 'Trust Violation',
     trust: 'Trust Reduction',
     stable_session: 'Stable Session',
+    upstream: 'Upstream',
+    under_attack: 'Under Attack',
   }
   return labels[stage] || stage
 }
 
+function titleCase(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+}
+
 function resultColor(result?: string, score?: number): string {
-  if (result === 'BLOCK') return 'text-red-500'
-  if (result === 'CHALLENGE') return 'text-amber-500'
-  if (result === 'ALLOW' || result === 'VERIFIED' || result === 'PASS') return 'text-emerald-500'
+  if (result === 'BLOCK') return 'text-danger'
+  if (result === 'CHALLENGE') return 'text-warning'
+  if (result === 'ALLOW' || result === 'VERIFIED' || result === 'PASS') return 'text-success'
   if (result === 'SKIP') return 'text-muted-foreground'
   if (result === 'MISS' || result === 'NO_MATCH' || result === 'NO_COOKIE') return 'text-muted-foreground'
-  if (result === 'NEW') return 'text-blue-400'
+  if (result === 'RESET') return 'text-danger'
+  if (result === 'VIOLATION' || result === 'COUNTED') return 'text-warning'
+  if (result === 'NEW') return 'text-primary'
   if (result === 'CHANGED') return 'text-muted-foreground'
   if (result === 'PENDING') return 'text-muted-foreground'
-  if (result === 'HIT') return 'text-blue-400'
-  if (score !== undefined && score > 0) return 'text-amber-400'
+  if (result === 'HIT') return 'text-primary'
+  if (score !== undefined && score > 0) return 'text-warning'
   return 'text-muted-foreground'
 }
 
@@ -97,22 +109,22 @@ function StableSessionEvidence({ evidence }: { evidence: any }) {
   return (
     <div className="px-2 pb-1.5 flex flex-wrap gap-1.5">
       {e.ja4_match !== undefined && (
-        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold uppercase ${e.ja4_match ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'}`}>
+        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-mono font-semibold ${e.ja4_match ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`}>
           JA4 {e.ja4_match ? '✓' : '✗'}
         </span>
       )}
       {e.ja4h_match !== undefined && (
-        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold uppercase ${e.ja4h_match ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'}`}>
+        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-mono font-semibold ${e.ja4h_match ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`}>
           JA4H {e.ja4h_match ? '✓' : '✗'}
         </span>
       )}
       {e.fp_match !== undefined && (
-        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold uppercase ${e.fp_match ? 'bg-emerald-500/10 text-emerald-400' : 'bg-red-500/10 text-red-400'}`}>
+        <span className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-mono font-semibold ${e.fp_match ? 'bg-success/10 text-success' : 'bg-danger/10 text-danger'}`}>
           HTTP FP {e.fp_match ? '✓' : '✗'}
         </span>
       )}
       {e.reduction !== undefined && e.reduction < 0 && (
-        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-mono font-semibold bg-emerald-500/10 text-emerald-400">
+        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-mono font-semibold bg-success/10 text-success">
           ↓ {e.reduction}
         </span>
       )}
@@ -131,11 +143,11 @@ function TrustedHistoryProgress({ reason }: { reason: string }) {
       <div className="flex items-center gap-2">
         <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
           <div
-            className="h-full rounded-full bg-emerald-500/60 transition-all duration-300"
+            className="h-full rounded-full bg-success/60 transition-all duration-300"
             style={{ width: `${pct}%` }}
           />
         </div>
-        <span className="text-[10px] font-mono text-muted-foreground whitespace-nowrap">
+        <span className="text-sm font-mono text-muted-foreground whitespace-nowrap">
           {progress.current}/{progress.threshold}
         </span>
       </div>
@@ -143,36 +155,44 @@ function TrustedHistoryProgress({ reason }: { reason: string }) {
   )
 }
 
-function FingerprintSection({ request }: { request: RequestMetadata }) {
+function FingerprintSection({ request, isStream }: { request: RequestMetadata; isStream?: boolean }) {
   const [expanded, setExpanded] = useState(false)
 
   if (!request) return null
 
-  const hasData = request.ja4 || request.ja4h || request.http_fingerprint || request.ja4h_header_hash || request.ua_hash
+  const hasData = request.ja4 || request.ja4h || request.http_fingerprint || request.ja4h_header_hash || request.ua_hash || isStream
   if (!hasData) return null
 
   return (
     <div className="mb-3">
       <button
         onClick={() => setExpanded(v => !v)}
-        className="flex items-center gap-1.5 text-[10px] font-semibold text-muted-foreground hover:text-foreground transition-colors"
+        className="flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors"
       >
         <span className="text-xs">&#128273;</span>
         <span>Fingerprint</span>
         <ChevronDown className={`w-3 h-3 transition-transform ${expanded ? 'rotate-180' : ''}`} />
       </button>
       {expanded && (
-        <div className="mt-1.5 space-y-1 pl-4 text-[10px] font-mono">
-          {request.ja4 && (
+        <div className="mt-1.5 space-y-1 pl-4 text-sm font-mono">
+          {(request.ja4 || isStream) && (
             <div className="flex gap-2">
               <span className="text-muted-foreground/60 shrink-0">JA4:</span>
-              <span className="text-foreground truncate" title={request.ja4}>{request.ja4}</span>
+              {request.ja4 ? (
+                <span className="text-foreground truncate" title={request.ja4}>{request.ja4}</span>
+              ) : (
+                <span className="text-muted-foreground" title="TLS fingerprints are not captured for raw TCP/UDP stream sessions">n/a (stream)</span>
+              )}
             </div>
           )}
-          {request.ja4h && (
+          {(request.ja4h || isStream) && (
             <div className="flex gap-2">
               <span className="text-muted-foreground/60 shrink-0">JA4H:</span>
-              <span className="text-foreground truncate" title={request.ja4h}>{request.ja4h}</span>
+              {request.ja4h ? (
+                <span className="text-foreground truncate" title={request.ja4h}>{request.ja4h}</span>
+              ) : (
+                <span className="text-muted-foreground" title="JA4H is an HTTP fingerprint; stream sessions carry no HTTP request">n/a (stream)</span>
+              )}
             </div>
           )}
           {request.http_fingerprint && (
@@ -183,7 +203,7 @@ function FingerprintSection({ request }: { request: RequestMetadata }) {
           )}
           {(request.ja4h_header_hash || request.ua_hash) && (
             <div className="mt-1.5 pt-1.5 border-t border-border/50">
-              <div className="text-[9px] text-muted-foreground/60 mb-1">UA Hash Comparison</div>
+              <div className="text-sm text-muted-foreground/60 mb-1">UA Hash Comparison</div>
               <div className="flex gap-2 items-center">
                 <span className="text-muted-foreground/60 shrink-0">JA4H Header:</span>
                 <span className="text-foreground truncate" title={request.ja4h_header_hash}>{request.ja4h_header_hash || '-'}</span>
@@ -201,8 +221,8 @@ function FingerprintSection({ request }: { request: RequestMetadata }) {
               {request.ua_match !== undefined && (
                 <div className="flex gap-2 items-center mt-1">
                   <span className="text-muted-foreground/60 shrink-0">Match:</span>
-                  <span className={request.ua_match ? 'text-emerald-500' : 'text-red-500'}>
-                    {request.ua_match ? 'YES' : 'MISMATCH'}
+                  <span className={request.ua_match ? 'text-success' : 'text-danger'}>
+                    {request.ua_match ? 'Yes' : 'Mismatch'}
                   </span>
                 </div>
               )}
@@ -216,20 +236,25 @@ function FingerprintSection({ request }: { request: RequestMetadata }) {
 
 
 function decisionBadgeClass(decision: string): string {
-  if (decision === 'block') return 'bg-red-500/10 text-red-500 border-red-500/20'
-  if (decision === 'challenge') return 'bg-amber-500/10 text-amber-500 border-amber-500/20'
-  if (decision === 'allow') return 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
+  if (decision === 'block') return 'bg-danger/10 text-danger border-danger/20'
+  if (decision === 'challenge') return 'bg-warning/10 text-warning border-warning/20'
+  if (decision === 'allow') return 'bg-success/10 text-success border-success/20'
   return 'bg-muted text-muted-foreground border-border'
 }
 
 function PipelineDrawer({ log, onClose }: { log: LogEntry; onClose: () => void }) {
   const raw = log.pipeline_trace
   const trace = raw ? parsePipelineTrace(raw) : null
+  const { data: scoringConfig } = useScoringConfig()
+  const challengeAt = scoringConfig?.thresholds?.challenge
+  const blockAt = scoringConfig?.thresholds?.block
+  const bandsFit = challengeAt !== undefined && blockAt !== undefined &&
+    challengeAt >= 18 && blockAt - challengeAt >= 18 && 100 - blockAt >= 18
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex">
-      <div className="flex-1" style={{ backgroundColor: 'rgba(0,0,0,0.4)' }} onClick={onClose} />
-      <div className="w-[440px] border-l border-border flex flex-col shadow-2xl" style={{ backgroundColor: 'hsl(var(--color-card))' }}>
+      <div className="flex-1 bg-black/40" onClick={onClose} />
+      <div className="w-110 border-l border-border bg-card flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-border shrink-0">
           <div className="flex items-center gap-2">
@@ -242,17 +267,19 @@ function PipelineDrawer({ log, onClose }: { log: LogEntry; onClose: () => void }
         </div>
 
         {/* Request summary */}
-        <div className="px-4 py-3 border-b border-border shrink-0 space-y-1" style={{ backgroundColor: 'hsl(var(--color-muted) / 0.3)' }}>
-          <div className="flex items-center gap-2 text-xs">
-            <span className="text-muted-foreground font-mono">{log.ip}</span>
-            <ArrowRight className="w-3 h-3 text-muted-foreground/50" />
-            <span className="text-foreground font-mono truncate">{log.host}{log.path}</span>
+        <div className="px-4 py-3 border-b border-border shrink-0 space-y-1.5 bg-muted/30">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+            <span>{format(new Date(log.ts), 'yyyy-MM-dd HH:mm:ss')}</span>
+            {log.country && <span>· {log.country}</span>}
+            {log.latency !== undefined && <span>· {log.latency}ms</span>}
           </div>
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] text-muted-foreground">{format(new Date(log.ts), 'yyyy-MM-dd HH:mm:ss')}</span>
-            {log.country && <span className="text-[10px] text-muted-foreground">· {log.country}</span>}
-            {log.latency !== undefined && <span className="text-[10px] text-muted-foreground">· {log.latency}ms{log.pipeline_latency > 0 && ` (engine: ${log.pipeline_latency}ms`}{log.upstream_latency > 0 && ` · upstream: ${log.upstream_latency}ms`}{log.pipeline_latency > 0 && ')'}</span>}
-          </div>
+          <p className="text-xs font-mono text-foreground break-all">{log.ip}</p>
+          <p className="text-xs font-mono text-foreground break-all">{log.host}{log.path}</p>
+          <p className="text-xs text-muted-foreground">
+            {`engine: ${log.pipeline_latency}ms`}
+            {log.upstream_latency > 0 ? ` · upstream: ${log.upstream_latency}ms` : ' · no upstream'}
+            {log.local_latency > 0 && ` · local: ${log.local_latency}ms`}
+          </p>
         </div>
 
         <div className="flex-1 overflow-auto p-4 space-y-4">
@@ -266,11 +293,11 @@ function PipelineDrawer({ log, onClose }: { log: LogEntry; onClose: () => void }
             <>
               {/* Decision summary */}
               <div className="flex items-center gap-3">
-                <div className={`px-2.5 py-1 rounded border text-[11px] font-bold uppercase tracking-wide ${decisionBadgeClass(trace.decision)}`}>
+                <div className={`px-2.5 py-1 rounded border text-xs font-medium ${decisionBadgeClass(trace.decision)}`}>
                   {trace.decision}
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  Phase: <span className="text-foreground font-medium">{trace.phase}</span>
+                  Phase: <span className="text-foreground font-medium">{titleCase(trace.phase)}</span>
                 </div>
                 {trace.score !== undefined && trace.score > 0 && (
                   <div className="text-xs text-muted-foreground">
@@ -280,27 +307,41 @@ function PipelineDrawer({ log, onClose }: { log: LogEntry; onClose: () => void }
                 )}
               </div>
 
-              {/* Score bar */}
-              {trace.score !== undefined && trace.phase === 'SCORING' && (
+              {/* Score scale */}
+              {trace.score !== undefined && trace.phase === 'SCORING' && challengeAt !== undefined && blockAt !== undefined && (
                 <div className="space-y-1">
-                  <div className="h-1.5 bg-muted rounded-full overflow-hidden">
+                  <div className="relative my-1">
+                    <div className="flex h-2 rounded-full overflow-hidden">
+                      <div className="bg-success/40" style={{ width: `${challengeAt}%` }} />
+                      <div className="bg-warning/40" style={{ width: `${Math.max(blockAt - challengeAt, 0)}%` }} />
+                      <div className="bg-danger/40 flex-1" />
+                    </div>
                     <div
-                      className={`h-full rounded-full transition-all ${trace.score >= 80 ? 'bg-red-500' : trace.score >= 50 ? 'bg-amber-500' : 'bg-emerald-500'}`}
-                      style={{ width: `${Math.min(trace.score, 100)}%` }}
+                      className="absolute -top-1 -bottom-1 w-1 rounded-full bg-foreground ring-2 ring-card"
+                      style={{ left: `calc(${Math.min(trace.score, 100)}% - 2px)` }}
                     />
                   </div>
-                  <div className="flex justify-between text-[10px] text-muted-foreground">
-                    <span>0</span>
-                    <span className="text-amber-500">50 challenge</span>
-                    <span className="text-red-500">80 block</span>
-                    <span>100</span>
+                  <div className={`flex text-xs ${bandsFit ? '' : 'justify-between'}`}>
+                    <span
+                      className="text-success whitespace-nowrap"
+                      style={bandsFit ? { width: `${challengeAt}%` } : undefined}
+                    >
+                      allow
+                    </span>
+                    <span
+                      className="text-warning whitespace-nowrap"
+                      style={bandsFit ? { width: `${Math.max(blockAt - challengeAt, 0)}%` } : undefined}
+                    >
+                      challenge
+                    </span>
+                    <span className={`text-danger whitespace-nowrap ${bandsFit ? 'flex-1' : ''}`}>block</span>
                   </div>
                 </div>
               )}
 
               {/* Stages — timeline */}
               <div>
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-3">Stages</p>
+                <p className="text-sm font-semibold text-muted-foreground mb-3">Stages</p>
                 <div className="flex flex-col">
                   {trace.stages.map((stage, i) => {
                     const isLast = i === trace.stages.length - 1
@@ -311,31 +352,27 @@ function PipelineDrawer({ log, onClose }: { log: LogEntry; onClose: () => void }
 
                     const dotSize = isTriggered ? 'w-2.5 h-2.5' : 'w-2 h-2'
                     const dotColor = isTerminal
-                      ? (stage.result === 'BLOCK' ? 'bg-red-500' : 'bg-amber-500')
+                      ? (stage.result === 'BLOCK' ? 'bg-danger' : 'bg-warning')
                       : isTriggered
-                        ? (stage.score !== undefined && stage.score < 0 ? 'bg-emerald-500' : 'bg-amber-400')
+                        ? (stage.score !== undefined && stage.score < 0 ? 'bg-success' : 'bg-warning')
                         : isSkipped
                           ? 'bg-border'
                           : 'bg-muted-foreground/30'
                     const dotRing = isTerminal
-                      ? (stage.result === 'BLOCK' ? 'ring-2 ring-red-500/30' : 'ring-2 ring-amber-500/30')
+                      ? (stage.result === 'BLOCK' ? 'ring-2 ring-danger/30' : 'ring-2 ring-warning/30')
                       : isTriggered && stage.score !== undefined && stage.score < 0
-                        ? 'ring-2 ring-emerald-400/30'
+                        ? 'ring-2 ring-success/30'
                         : isTriggered
-                          ? 'ring-2 ring-amber-400/30'
+                          ? 'ring-2 ring-warning/30'
                           : ''
 
                     return (
                       <div key={i} className="flex gap-3">
                         <div className="flex flex-col items-center" style={{ width: '16px', minWidth: '16px' }}>
-                          <div className={`rounded-full shrink-0 mt-[14px] ${dotSize} ${dotColor} ${dotRing}`} />
+                          <div className={`rounded-full shrink-0 mt-3.5 ${dotSize} ${dotColor} ${dotRing}`} />
                           {!isLast && (
                             <div
-                              className="w-px flex-1 mt-1"
-                              style={{
-                                minHeight: '12px',
-                                backgroundColor: isSkipped ? 'hsl(var(--color-border) / 0.4)' : 'hsl(var(--color-border))'
-                              }}
+                              className={`w-px flex-1 mt-1 min-h-3 ${isSkipped ? 'bg-border/40' : 'bg-border'}`}
                             />
                           )}
                         </div>
@@ -350,7 +387,7 @@ function PipelineDrawer({ log, onClose }: { log: LogEntry; onClose: () => void }
                             </span>
                             <div className="flex items-center gap-2 shrink-0">
                               {stage.score !== undefined && stage.score !== 0 && (
-                                <span className={`text-[10px] font-mono font-bold ${stage.score > 0 ? 'text-amber-400' : 'text-emerald-400'}`}>
+                                <span className={`text-xs font-mono font-medium ${stage.score > 0 ? 'text-warning' : 'text-success'}`}>
                                   {stage.score > 0 ? '+' : ''}{stage.score}
                                   {stage.multiplier !== undefined && stage.multiplier !== 0 && stage.multiplier !== 1 && (
                                     <span className="text-muted-foreground font-normal"> ×{stage.multiplier}</span>
@@ -361,15 +398,15 @@ function PipelineDrawer({ log, onClose }: { log: LogEntry; onClose: () => void }
                                 </span>
                               )}
                               {stage.result && (
-                                <span className={`text-[10px] font-semibold uppercase tracking-wide ${resultColor(stage.result, stage.score)}`}>
-                                  {stage.result}
+                                <span className={`text-xs font-semibold ${resultColor(stage.result, stage.score)}`}>
+                                  {titleCase(stage.result)}
                                 </span>
                               )}
                             </div>
                           </div>
                           {stage.reason && (
                             <div className="px-2 pb-1">
-                              <p className="text-[11px] text-muted-foreground leading-relaxed">{stage.reason}</p>
+                              <p className="text-xs text-muted-foreground leading-relaxed">{stage.reason}</p>
                             </div>
                           )}
                           {stage.stage === 'stable_session' && stage.evidence && (
@@ -386,7 +423,7 @@ function PipelineDrawer({ log, onClose }: { log: LogEntry; onClose: () => void }
               </div>
 
               {/* Fingerprint section */}
-              {trace.request && <FingerprintSection request={trace.request} />}
+              {trace.request && <FingerprintSection request={trace.request} isStream={trace.phase === 'stream'} />}
 
               {/* Raw JSON toggle */}
               <RawJSON raw={raw!} />
@@ -415,23 +452,23 @@ function RawJSON({ raw }: { raw: string }) {
     <div className="border border-border rounded-md overflow-hidden">
       <button
         onClick={() => setOpen(v => !v)}
-        className="w-full flex items-center justify-between px-3 py-2 text-[11px] text-muted-foreground hover:bg-muted/40 transition-colors"
+        className="w-full flex items-center justify-between px-3 py-2 text-xs text-muted-foreground hover:bg-muted/40 transition-colors"
       >
         <span className="font-medium">Raw JSON</span>
         <span>{open ? '−' : '+'}</span>
       </button>
       {open && (
         <>
-          <div className="flex justify-end px-3 pt-2" style={{ backgroundColor: 'hsl(var(--color-muted) / 0.2)' }}>
+          <div className="flex justify-end px-3 pt-2 bg-muted/20">
             <button
               onClick={handleCopy}
-              className="flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-medium border border-border text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+              className="flex items-center gap-1 px-2 py-0.5 rounded text-sm font-medium border border-border text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
             >
-              {copied ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+              {copied ? <Check className="w-3 h-3 text-success" /> : <Copy className="w-3 h-3" />}
               {copied ? 'Copied' : 'Copy'}
             </button>
           </div>
-          <pre className="px-3 py-2 text-[10px] font-mono text-muted-foreground overflow-auto max-h-60 leading-relaxed" style={{ backgroundColor: 'hsl(var(--color-muted) / 0.2)' }}>
+          <pre className="px-3 py-2 text-sm font-mono text-foreground/85 overflow-auto max-h-60 leading-relaxed bg-muted/20">
             {JSON.stringify(JSON.parse(raw), null, 2)}
           </pre>
         </>
@@ -445,19 +482,32 @@ export default function Logs() {
   const [appFilter, setAppFilter] = useState<string | undefined>()
   const [searchQuery, setSearchQuery] = useState('')
   const [debouncedSearch, setDebouncedSearch] = useState('')
-  const [page, setPage] = useState(1)
   const [selectedLog, setSelectedLog] = useState<LogEntry | null>(null)
-  const limit = 100
+  const [page, setPage] = useState(1)
+  const [cursors, setCursors] = useState<string[]>([''])
+  const limit = 50
 
   const { data: apps } = useApps()
-  const offset = (page - 1) * limit
-  const { data: logsResponse, isLoading } = useLogs({ limit, offset, action: actionFilter, app_id: appFilter, q: debouncedSearch || undefined })
-
+  const cursor = cursors[page - 1] || ''
+  const { data: logsResponse, isLoading, isFetching } = useLogPage({ limit, cursor: cursor || undefined, action: actionFilter, app_id: appFilter, q: debouncedSearch || undefined })
   const logs = logsResponse?.data || []
-  const totalCount = logsResponse?.total || 0
-  const totalPages = Math.ceil(totalCount / limit)
+  const hasNextPage = logsResponse?.has_more || false
 
-  useEffect(() => { setPage(1) }, [actionFilter, appFilter, debouncedSearch])
+  useEffect(() => {
+    setPage(1)
+    setCursors([''])
+    setSelectedLog(null)
+  }, [actionFilter, appFilter, debouncedSearch])
+
+  const goToNextPage = () => {
+    if (!logsResponse?.next_cursor) return
+    setCursors((current) => {
+      const next = current.slice(0, page)
+      next[page] = logsResponse.next_cursor
+      return next
+    })
+    setPage((current) => current + 1)
+  }
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(searchQuery), 300)
@@ -465,10 +515,10 @@ export default function Logs() {
   }, [searchQuery])
 
   const actionBadge = (action: string) => {
-    if (action === 'block') return 'text-red-500'
-    if (action === 'challenge_solved') return 'text-emerald-600'
-    if (action === 'challenge' || action === 'challenge_failed') return 'text-amber-500'
-    return 'text-green-500'
+    if (action === 'block') return 'text-danger'
+    if (action === 'challenge_solved') return 'text-success'
+    if (action === 'challenge' || action === 'challenge_failed') return 'text-warning'
+    return 'text-success'
   }
 
   if (isLoading) {
@@ -528,7 +578,7 @@ export default function Logs() {
                 onClick={() => setActionFilter(f)}
                 className={`px-2.5 py-1 text-xs font-medium rounded transition-colors ${
                   actionFilter === f
-                    ? 'btn-primary hover:opacity-90 shadow-none text-white'
+                    ? 'btn-primary hover:opacity-90 shadow-none text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -545,7 +595,6 @@ export default function Logs() {
           <div className="flex items-center gap-2">
             <Activity className="w-3.5 h-3.5 text-muted-foreground" />
             <span className="text-xs font-medium text-foreground">{logs.length} events</span>
-            {totalCount > 0 && <span className="text-xs text-muted-foreground">of {totalCount}</span>}
           </div>
         </div>
 
@@ -582,7 +631,7 @@ export default function Logs() {
                   <th className="text-left px-3 py-2.5 font-semibold text-muted-foreground whitespace-nowrap">UA</th>
                   <th className="text-left px-3 py-2.5 font-semibold text-muted-foreground whitespace-nowrap">Reason</th>
                   <th className="text-left px-3 py-2.5 font-semibold text-muted-foreground whitespace-nowrap">Status</th>
-                  <th className="text-left px-3 py-2.5 font-semibold text-muted-foreground whitespace-nowrap w-[130px]">Action</th>
+                  <th className="text-left px-3 py-2.5 font-semibold text-muted-foreground whitespace-nowrap w-32.5">Action</th>
                   <th className="text-left px-3 py-2.5 font-semibold text-muted-foreground whitespace-nowrap">Path</th>
                 </tr>
               </thead>
@@ -640,8 +689,8 @@ export default function Logs() {
                         <div className="truncate">{log.reason || '—'}</div>
                       </td>
                       <td className="px-3 py-2 text-muted-foreground whitespace-nowrap">{log.status}</td>
-                      <td className="px-3 py-2 whitespace-nowrap min-w-[130px]">
-                        <span className={`text-[10px] font-bold uppercase tracking-wide ${actionBadge(log.action)}`}>
+                      <td className="px-3 py-2 whitespace-nowrap min-w-32.5">
+                        <span className={`text-sm font-medium ${actionBadge(log.action)}`}>
                           {log.action === 'challenge_solved' ? 'solved' : log.action === 'challenge_failed' ? 'failed' : log.action}
                         </span>
                       </td>
@@ -662,16 +711,16 @@ export default function Logs() {
           )}
         </div>
 
-        {/* Pagination */}
-        {totalPages > 1 && (
+        {/* Cursor pagination */}
+        {(page > 1 || hasNextPage) && (
           <div className="flex items-center justify-between px-4 py-2.5 border-t border-border bg-muted shrink-0">
-            <span className="text-xs text-muted-foreground">Page {page} of {totalPages}</span>
+            <span className="text-xs text-muted-foreground">Page {page} · 50 events per page</span>
             <div className="flex items-center gap-1.5">
-              <Button variant="outline" size="sm" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1} className="h-7 px-2">
+              <Button variant="outline" size="sm" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={page === 1 || isFetching} className="h-7 px-2">
                 <ChevronLeft className="h-3.5 w-3.5" />
               </Button>
-              <span className="text-xs font-bold text-foreground px-2">{page}</span>
-              <Button variant="outline" size="sm" onClick={() => setPage(p => p + 1)} disabled={page >= totalPages} className="h-7 px-2">
+              <span className="text-xs font-medium text-foreground px-2">{page}</span>
+              <Button variant="outline" size="sm" onClick={goToNextPage} disabled={!hasNextPage || isFetching} className="h-7 px-2">
                 <ChevronRight className="h-3.5 w-3.5" />
               </Button>
             </div>

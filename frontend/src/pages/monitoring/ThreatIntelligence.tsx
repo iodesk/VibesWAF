@@ -11,6 +11,7 @@ import {
   useCustomRuleIntel,
 } from '@/hooks/useApi'
 import { useTheme } from '@/contexts/ThemeContext'
+import { useChartTheme } from '@/lib/chartTheme'
 import { getCountryFlag, getCountryName } from '@/lib/countries'
 import {
   Shield, Globe, Bot, AlertTriangle,
@@ -27,13 +28,13 @@ import {
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend)
 
 const CATEGORY_COLORS: Record<string, string> = {
-  bot_detection:    'bg-blue-500',
-  waf_rule:         'bg-rose-500',
-  ip_reputation:    'bg-cyan-500',
-  protocol_anomaly: 'bg-amber-500',
-  rate_limit:       'bg-orange-500',
-  custom_rule:      'bg-violet-500',
-  ip_access:        'bg-red-500',
+  bot_detection:    'bg-primary',
+  waf_rule:         'bg-danger',
+  ip_reputation:    'bg-info',
+  protocol_anomaly: 'bg-warning',
+  rate_limit:       'bg-warning',
+  custom_rule:      'bg-violet',
+  ip_access:        'bg-danger',
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -59,13 +60,13 @@ function RangePicker({
         <button
           key={r}
           onClick={() => onChange(r)}
-          className={`px-2.5 py-1.5 text-[11px] font-semibold rounded-md transition-all ${
+          className={`px-2.5 py-1.5 text-xs font-semibold rounded-md transition-all ${
             value === r
-              ? 'btn-primary hover:opacity-90 shadow-none text-white'
+              ? 'btn-primary hover:opacity-90 shadow-none text-primary-foreground'
               : 'text-muted-foreground hover:text-foreground'
           }`}
         >
-          {r === '5min' ? '5Min' : r === '15min' ? '15Min' : r === '1h' ? '1H' : r.toUpperCase()}
+          {r}
         </button>
       ))}
     </div>
@@ -108,14 +109,7 @@ export default function ThreatIntelligence() {
   const { data: blockedBots }                                      = useTopBlockedBots(range)
   const { data: customRules, isLoading: customRulesLoading }       = useCustomRuleIntel(range, appId)
 
-  const chartColors = {
-    grid:         theme === 'dark' ? '#1e2a38' : '#e8ecf0',
-    text:         theme === 'dark' ? '#7a8fa8' : '#6b7a8d',
-    tooltipBg:    theme === 'dark' ? '#1a2332' : '#ffffff',
-    tooltipTitle: theme === 'dark' ? '#dde4ed' : '#1e2a38',
-    tooltipBody:  theme === 'dark' ? '#7a8fa8' : '#5a6a7a',
-    tooltipBorder:theme === 'dark' ? '#2a3a4a' : '#dde4ed',
-  }
+  const chart = useChartTheme()
 
   const trendData = summary?.category_trend ?? []
   const scoreDist = summary?.score_distribution ?? []
@@ -134,7 +128,7 @@ export default function ThreatIntelligence() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             Aggregated intelligence from pipeline signals
           </p>
         </div>
@@ -161,9 +155,9 @@ export default function ThreatIntelligence() {
           <CardHeader className="px-4 py-3.5 border-b border-border">
             <div className="flex items-center gap-2">
               <TrendingUp className="w-3.5 h-3.5 icon-neutral" />
-              <CardTitle className="text-[13px] font-semibold">Top Contributors</CardTitle>
+              <CardTitle className="text-sm font-semibold">Top Contributors</CardTitle>
             </div>
-            <CardDescription className="text-[11px]">
+            <CardDescription className="text-xs">
               Primary scoring category per blocked/challenged event
             </CardDescription>
           </CardHeader>
@@ -173,14 +167,14 @@ export default function ThreatIntelligence() {
                 {threats.map((t) => {
                   const pct = totalThreats > 0 ? (t.count / totalThreats) * 100 : 0
                   const label = CATEGORY_LABELS[t.category] ?? t.category.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
-                  const bar   = CATEGORY_COLORS[t.category] ?? 'bg-slate-500'
+                  const bar   = CATEGORY_COLORS[t.category] ?? 'bg-muted'
                   return (
                     <div key={t.category} className="space-y-1">
                       <div className="flex items-center justify-between">
-                        <span className="text-[12px] font-medium text-foreground">{label}</span>
+                        <span className="text-xs font-medium text-foreground">{label}</span>
                         <div className="flex items-center gap-2">
-                          <span className="text-[11px] font-mono text-muted-foreground">{t.count.toLocaleString()}</span>
-                          <span className="text-[11px] font-semibold text-muted-foreground w-9 text-right">{pct.toFixed(0)}%</span>
+                          <span className="text-xs font-mono text-muted-foreground">{t.count.toLocaleString()}</span>
+                          <span className="text-xs font-semibold text-muted-foreground w-9 text-right">{pct.toFixed(0)}%</span>
                         </div>
                       </div>
                       <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
@@ -191,7 +185,7 @@ export default function ThreatIntelligence() {
                 })}
               </div>
             ) : (
-              <p className="text-[12px] text-muted-foreground text-center py-8">No threat data</p>
+              <p className="text-xs text-muted-foreground text-center py-8">No threat data</p>
             )}
           </CardContent>
         </Card>
@@ -201,9 +195,9 @@ export default function ThreatIntelligence() {
           <CardHeader className="px-4 py-3.5 border-b border-border">
             <div className="flex items-center gap-2">
               <Activity className="w-3.5 h-3.5 icon-neutral" />
-              <CardTitle className="text-[13px] font-semibold">Risk Score Distribution</CardTitle>
+              <CardTitle className="text-sm font-semibold">Risk Score Distribution</CardTitle>
             </div>
-            <CardDescription className="text-[11px]">
+            <CardDescription className="text-xs">
               Request count per score band  from pipeline trace
             </CardDescription>
           </CardHeader>
@@ -222,9 +216,9 @@ export default function ThreatIntelligence() {
                       data: scoreDist.map((b) => b.count),
                       backgroundColor: scoreDist.map((b) => {
                         const r = b.range
-                        if (r.startsWith('80')) return theme === 'dark' ? 'rgba(239,68,68,0.75)' : 'rgba(220,38,38,0.75)'
-                        if (r.startsWith('50') || r.startsWith('60')) return theme === 'dark' ? 'rgba(245,158,11,0.75)' : 'rgba(217,119,6,0.75)'
-                        return theme === 'dark' ? 'rgba(16,185,129,0.55)' : 'rgba(5,150,105,0.55)'
+                        if (r.startsWith('80')) return chart.scoreBand.critical
+                        if (r.startsWith('50') || r.startsWith('60')) return chart.scoreBand.warning
+                        return chart.scoreBand.success
                       }),
                       borderRadius: 4,
                       borderSkipped: false,
@@ -236,10 +230,10 @@ export default function ThreatIntelligence() {
                     plugins: {
                       legend: { display: false },
                       tooltip: {
-                        backgroundColor: chartColors.tooltipBg,
-                        titleColor: chartColors.tooltipTitle,
-                        bodyColor: chartColors.tooltipBody,
-                        borderColor: chartColors.tooltipBorder,
+                        backgroundColor: chart.tooltipBg,
+                        titleColor: chart.tooltipTitle,
+                        bodyColor: chart.tooltipBody,
+                        borderColor: chart.tooltipBorder,
                         borderWidth: 1,
                         padding: 8,
                       },
@@ -247,13 +241,13 @@ export default function ThreatIntelligence() {
                     scales: {
                       x: {
                         grid: { display: false },
-                        ticks: { font: { size: 10 }, color: chartColors.text },
+                        ticks: { font: { size: 10 }, color: chart.text },
                         border: { display: false },
                       },
                       y: {
                         beginAtZero: true,
-                        grid: { color: chartColors.grid },
-                        ticks: { font: { size: 10 }, color: chartColors.text },
+                        grid: { color: chart.grid },
+                        ticks: { font: { size: 10 }, color: chart.text },
                         border: { display: false },
                       },
                     },
@@ -261,20 +255,20 @@ export default function ThreatIntelligence() {
                 />
               </div>
             ) : (
-              <p className="text-[12px] text-muted-foreground text-center py-8">No trace data available</p>
+              <p className="text-xs text-muted-foreground text-center py-8">No trace data available</p>
             )}
             <div className="flex items-center gap-4 mt-3 pt-3 border-t border-border/50">
               <div className="flex items-center gap-1.5">
-                <div className="w-2.5 h-2.5 rounded-sm bg-emerald-500/60" />
-                <span className="text-[10px] text-muted-foreground">Low risk</span>
+                <div className="w-2.5 h-2.5 rounded-sm bg-success/60" />
+                <span className="text-sm text-muted-foreground">Low risk</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <div className="w-2.5 h-2.5 rounded-sm bg-amber-500/75" />
-                <span className="text-[10px] text-muted-foreground">Medium risk</span>
+                <div className="w-2.5 h-2.5 rounded-sm bg-warning/75" />
+                <span className="text-sm text-muted-foreground">Medium risk</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <div className="w-2.5 h-2.5 rounded-sm bg-red-500/75" />
-                <span className="text-[10px] text-muted-foreground">High risk</span>
+                <div className="w-2.5 h-2.5 rounded-sm bg-danger/75" />
+                <span className="text-sm text-muted-foreground">High risk</span>
               </div>
             </div>
           </CardContent>
@@ -286,9 +280,9 @@ export default function ThreatIntelligence() {
         <CardHeader className="px-4 py-3.5 border-b border-border">
           <div className="flex items-center gap-2">
             <AlertTriangle className="w-3.5 h-3.5 icon-neutral" />
-            <CardTitle className="text-[13px] font-semibold">Scoring Category Overview</CardTitle>
+            <CardTitle className="text-sm font-semibold">Scoring Category Overview</CardTitle>
           </div>
-          <CardDescription className="text-[11px]">
+          <CardDescription className="text-xs">
             Average score contribution per category across blocked/challenged events
           </CardDescription>
         </CardHeader>
@@ -299,32 +293,32 @@ export default function ThreatIntelligence() {
                 label: 'Protocol Anomaly',
                 value: summary?.category_avg?.protocol_anomaly ?? 0,
                 icon: <AlertTriangle className="w-4 h-4" />,
-                color: 'text-amber-500',
+                color: 'text-warning',
               },
               {
                 label: 'Bot Detection',
                 value: summary?.category_avg?.bot_detection ?? 0,
                 icon: <Bot className="w-4 h-4" />,
-                color: 'text-blue-500',
+                color: 'text-primary',
               },
               {
                 label: 'WAF Anomaly',
                 value: summary?.category_avg?.waf_anomaly ?? 0,
                 icon: <Shield className="w-4 h-4" />,
-                color: 'text-rose-500',
+                color: 'text-danger',
               },
               {
                 label: 'IP Reputation',
                 value: summary?.category_avg?.ip_reputation ?? 0,
                 icon: <Lock className="w-4 h-4" />,
-                color: 'text-cyan-500',
+                color: 'text-info',
               },
             ].map(({ label, value, icon, color }) => (
               <div key={label} className="flex flex-col gap-2 p-3 rounded-lg border border-border">
                 <div className={`${color}`}>{icon}</div>
-                <p className="text-[11px] font-medium text-muted-foreground leading-tight">{label}</p>
-                <p className={`text-xl font-bold font-mono ${color}`}>{value.toFixed(1)}%</p>
-                <p className="text-[10px] text-muted-foreground">contribution</p>
+                <p className="text-xs font-medium text-muted-foreground leading-tight">{label}</p>
+                <p className={`text-xl font-medium font-mono ${color}`}>{value.toFixed(1)}%</p>
+                <p className="text-sm text-muted-foreground">contribution</p>
               </div>
             ))}
           </div>
@@ -339,34 +333,34 @@ export default function ThreatIntelligence() {
           <CardHeader className="px-4 py-3.5 border-b border-border">
             <div className="flex items-center gap-2">
               <Cpu className="w-3.5 h-3.5 icon-neutral" />
-              <CardTitle className="text-[13px] font-semibold">ASN / Provider Intelligence</CardTitle>
+              <CardTitle className="text-sm font-semibold">ASN / Provider Intelligence</CardTitle>
             </div>
-            <CardDescription className="text-[11px]">
+            <CardDescription className="text-xs">
               Network providers with highest threat activity  datacenter ASN drives IP Reputation score
             </CardDescription>
           </CardHeader>
         <CardContent className="px-4 py-3">
           {insights?.top_providers?.length > 0 ? (
-            <div className="space-y-0 divide-y divide-border/40 max-h-[340px] overflow-y-auto scrollbar-thin">
+            <div className="space-y-0 divide-y divide-border/40 max-h-85 overflow-y-auto scrollbar-thin">
               {insights.top_providers.slice(0, 12).map((p: { provider: string; total: number; blocked: number; challenged?: number; threat_rate?: number; block_rate: number }, idx: number) => {
                 const threatRate = p.threat_rate ?? p.block_rate ?? 0
-                const riskLevel = threatRate >= 40 ? 'HIGH' : threatRate >= 15 ? 'MED' : 'LOW'
-                const riskColor = threatRate >= 40 ? 'text-red-500 bg-red-500/10' : threatRate >= 15 ? 'text-amber-500 bg-amber-500/10' : 'text-emerald-600 bg-emerald-500/10'
+                const riskLevel = threatRate >= 40 ? 'High' : threatRate >= 15 ? 'Medium' : 'Low'
+                const riskColor = threatRate >= 40 ? 'text-danger bg-danger/10' : threatRate >= 15 ? 'text-warning bg-warning/10' : 'text-success bg-success/10'
                 const threatened = (p.blocked ?? 0) + (p.challenged ?? 0)
                 return (
                   <div key={p.provider} className="flex items-start gap-2.5 py-2.5 hover:bg-muted/20 px-1 rounded transition-colors">
-                    <span className="text-[10px] font-mono text-muted-foreground/50 w-5 text-right shrink-0 mt-0.5">{idx + 1}</span>
+                    <span className="text-sm font-mono text-muted-foreground/50 w-5 text-right shrink-0 mt-0.5">{idx + 1}</span>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[12px] font-medium text-foreground truncate">{p.provider}</p>
-                      <p className="text-[10px] text-muted-foreground mt-0.5">
+                      <p className="text-xs font-medium text-foreground truncate">{p.provider}</p>
+                      <p className="text-sm text-muted-foreground mt-0.5">
                         {p.total.toLocaleString()} req
                         {threatened > 0 && (
-                          <> · <span className="text-amber-500">{threatened.toLocaleString()} threat</span></>
+                          <> · <span className="text-warning">{threatened.toLocaleString()} threat</span></>
                         )}
-                        {' '}· <span className={threatRate >= 40 ? 'text-red-500' : threatRate >= 15 ? 'text-amber-500' : 'text-muted-foreground'}>{threatRate.toFixed(1)}%</span>
+                        {' '}· <span className={threatRate >= 40 ? 'text-danger' : threatRate >= 15 ? 'text-warning' : 'text-muted-foreground'}>{threatRate.toFixed(1)}%</span>
                       </p>
                     </div>
-                    <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0 ${riskColor}`}>
+                    <span className={`text-xs font-medium px-1.5 py-0.5 rounded shrink-0 ${riskColor}`}>
                       {riskLevel}
                     </span>
                   </div>
@@ -374,7 +368,7 @@ export default function ThreatIntelligence() {
               })}
             </div>
           ) : (
-            <p className="text-[12px] text-muted-foreground text-center py-6">No provider data</p>
+            <p className="text-xs text-muted-foreground text-center py-6">No provider data</p>
           )}
         </CardContent>
       </Card>
@@ -384,9 +378,9 @@ export default function ThreatIntelligence() {
           <CardHeader className="px-4 py-3.5 border-b border-border">
             <div className="flex items-center gap-2">
               <Globe className="w-3.5 h-3.5 icon-neutral" />
-              <CardTitle className="text-[13px] font-semibold">Top Threat IPs</CardTitle>
+              <CardTitle className="text-sm font-semibold">Top Threat IPs</CardTitle>
             </div>
-            <CardDescription className="text-[11px]">
+            <CardDescription className="text-xs">
               Source IPs with highest block/challenge volume
             </CardDescription>
           </CardHeader>
@@ -394,30 +388,30 @@ export default function ThreatIntelligence() {
             {ipsLoading ? (
               <SkeletonRows />
             ) : ipItems.length > 0 ? (
-              <div className="space-y-0 divide-y divide-border/40 max-h-[340px] overflow-y-auto scrollbar-thin">
+              <div className="space-y-0 divide-y divide-border/40 max-h-85 overflow-y-auto scrollbar-thin">
                 {ipItems.slice(0, 20).map((ip, idx) => (
                   <div key={ip.ip} className="flex items-center gap-2.5 py-2 hover:bg-muted/20 px-1 rounded transition-colors">
-                    <span className="text-[10px] font-mono text-muted-foreground/60 w-5 shrink-0 text-right">{idx + 1}</span>
-                    <span className="text-[11px] font-mono text-foreground min-w-[120px]">{ip.ip}</span>
-                    <span className="text-[11px] text-muted-foreground shrink-0">
+                    <span className="text-sm font-mono text-muted-foreground/60 w-5 shrink-0 text-right">{idx + 1}</span>
+                    <span className="text-xs font-mono text-foreground min-w-30">{ip.ip}</span>
+                    <span className="text-xs text-muted-foreground shrink-0">
                       {ip.country ? getCountryFlag(ip.country) : ''}
                     </span>
-                    <span className="text-[11px] text-muted-foreground truncate flex-1 min-w-0" title={ip.asn_org}>
+                    <span className="text-xs text-muted-foreground truncate flex-1 min-w-0" title={ip.asn_org}>
                       {ip.asn_org || ''}
                     </span>
                     <div className="flex items-center gap-1.5 shrink-0">
                       {ip.blocked > 0 && (
-                        <span className="text-[10px] font-semibold text-red-500">{ip.blocked.toLocaleString()} blk</span>
+                        <span className="text-sm font-semibold text-danger">{ip.blocked.toLocaleString()} blk</span>
                       )}
                       {ip.challenged > 0 && (
-                        <span className="text-[10px] font-semibold text-amber-500">{ip.challenged.toLocaleString()} chg</span>
+                        <span className="text-sm font-semibold text-warning">{ip.challenged.toLocaleString()} chg</span>
                       )}
                     </div>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-[12px] text-muted-foreground text-center py-8">No threat IP data</p>
+              <p className="text-xs text-muted-foreground text-center py-8">No threat IP data</p>
             )}
           </CardContent>
         </Card>
@@ -428,9 +422,9 @@ export default function ThreatIntelligence() {
         <CardHeader className="px-4 py-3.5 border-b border-border">
           <div className="flex items-center gap-2">
             <Zap className="w-3.5 h-3.5 icon-neutral" />
-            <CardTitle className="text-[13px] font-semibold">Threat Category Trend</CardTitle>
+            <CardTitle className="text-sm font-semibold">Threat Category Trend</CardTitle>
           </div>
-          <CardDescription className="text-[11px]">
+          <CardDescription className="text-xs">
             Block/challenge events over time, broken down by scoring category
           </CardDescription>
         </CardHeader>
@@ -449,28 +443,28 @@ export default function ThreatIntelligence() {
                     {
                       label: 'IP Reputation',
                       data: trendData.map((d) => d.ip_reputation),
-                      backgroundColor: theme === 'dark' ? 'rgba(34,182,227,0.7)' : 'rgba(6,182,212,0.7)',
+                      backgroundColor: chart.bars.ipReputation,
                       borderRadius: 2,
                       stack: 'a',
                     },
                     {
                       label: 'Bot Detection',
                       data: trendData.map((d) => d.bot_detection),
-                      backgroundColor: theme === 'dark' ? 'rgba(99,179,237,0.7)' : 'rgba(59,130,246,0.7)',
+                      backgroundColor: chart.bars.botDetection,
                       borderRadius: 2,
                       stack: 'a',
                     },
                     {
                       label: 'WAF Anomaly',
                       data: trendData.map((d) => d.waf_anomaly),
-                      backgroundColor: theme === 'dark' ? 'rgba(239,68,68,0.65)' : 'rgba(220,38,38,0.65)',
+                      backgroundColor: chart.bars.wafAnomaly,
                       borderRadius: 2,
                       stack: 'a',
                     },
                     {
                       label: 'Protocol Anomaly',
                       data: trendData.map((d) => d.protocol_anomaly),
-                      backgroundColor: theme === 'dark' ? 'rgba(245,158,11,0.65)' : 'rgba(217,119,6,0.65)',
+                      backgroundColor: chart.bars.protocolAnomaly,
                       borderRadius: 2,
                       stack: 'a',
                     },
@@ -485,17 +479,17 @@ export default function ThreatIntelligence() {
                       position: 'bottom',
                       labels: {
                         font: { size: 10 },
-                        color: chartColors.text,
+                        color: chart.text,
                         padding: 12,
                         usePointStyle: true,
                         pointStyle: 'circle',
                       },
                     },
                     tooltip: {
-                      backgroundColor: chartColors.tooltipBg,
-                      titleColor: chartColors.tooltipTitle,
-                      bodyColor: chartColors.tooltipBody,
-                      borderColor: chartColors.tooltipBorder,
+                      backgroundColor: chart.tooltipBg,
+                      titleColor: chart.tooltipTitle,
+                      bodyColor: chart.tooltipBody,
+                      borderColor: chart.tooltipBorder,
                       borderWidth: 1,
                       padding: 8,
                     },
@@ -504,14 +498,14 @@ export default function ThreatIntelligence() {
                     x: {
                       stacked: true,
                       grid: { display: false },
-                      ticks: { font: { size: 10 }, color: chartColors.text },
+                      ticks: { font: { size: 10 }, color: chart.text },
                       border: { display: false },
                     },
                     y: {
                       stacked: true,
                       beginAtZero: true,
-                      grid: { color: chartColors.grid },
-                      ticks: { font: { size: 10 }, color: chartColors.text },
+                      grid: { color: chart.grid },
+                      ticks: { font: { size: 10 }, color: chart.text },
                       border: { display: false },
                     },
                   },
@@ -521,7 +515,7 @@ export default function ThreatIntelligence() {
           ) : (
             <div className="flex flex-col items-center justify-center h-48 text-muted-foreground">
               <Activity className="w-8 h-8 mb-2 opacity-20" />
-              <p className="text-[12px]">No trend data</p>
+              <p className="text-xs">No trend data</p>
             </div>
           )}
         </CardContent>
@@ -535,9 +529,9 @@ export default function ThreatIntelligence() {
           <CardHeader className="px-4 py-3.5 border-b border-border">
             <div className="flex items-center gap-2">
               <Shield className="w-3.5 h-3.5 icon-neutral" />
-              <CardTitle className="text-[13px] font-semibold">Top WAF Rules</CardTitle>
+              <CardTitle className="text-sm font-semibold">Top WAF Rules</CardTitle>
             </div>
-            <CardDescription className="text-[11px]">
+            <CardDescription className="text-xs">
               Most triggered OWASP CRS rules in scoring pipeline
             </CardDescription>
           </CardHeader>
@@ -545,7 +539,7 @@ export default function ThreatIntelligence() {
             {rulesLoading ? (
               <SkeletonRows />
             ) : ruleItems.length > 0 ? (
-              <div className="space-y-0 divide-y divide-border/40 max-h-[340px] overflow-y-auto scrollbar-thin">
+              <div className="space-y-0 divide-y divide-border/40 max-h-85 overflow-y-auto scrollbar-thin">
                 {ruleItems.map((rule, idx) => {
                   const total = rule.total || 1
                   const blockPct = Math.min((rule.blocked / total) * 100, 100)
@@ -553,24 +547,24 @@ export default function ThreatIntelligence() {
                   return (
                     <div key={rule.rule_id} className="py-2.5 px-1 hover:bg-muted/20 rounded transition-colors">
                       <div className="flex items-center gap-2 mb-2">
-                        <span className="text-[10px] font-mono text-muted-foreground/60 w-5 text-right shrink-0">{idx + 1}</span>
-                        <span className="text-[12px] font-mono font-bold text-foreground">#{rule.rule_id}</span>
-                        <span className="text-[11px] font-mono text-muted-foreground ml-auto">{rule.total.toLocaleString()} hits</span>
+                        <span className="text-sm font-mono text-muted-foreground/60 w-5 text-right shrink-0">{idx + 1}</span>
+                        <span className="text-xs font-mono font-medium text-foreground">#{rule.rule_id}</span>
+                        <span className="text-xs font-mono text-muted-foreground ml-auto">{rule.total.toLocaleString()} hits</span>
                       </div>
                       <div className="pl-7 space-y-1.5">
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] text-red-500 font-medium w-14 shrink-0">{rule.blocked.toLocaleString()} blk</span>
+                          <span className="text-sm text-danger font-medium w-14 shrink-0">{rule.blocked.toLocaleString()} blk</span>
                           <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
-                            <div className="h-full bg-red-500/75 rounded-full transition-all" style={{ width: `${blockPct}%` }} />
+                            <div className="h-full bg-danger/75 rounded-full transition-all" style={{ width: `${blockPct}%` }} />
                           </div>
-                          <span className="text-[10px] font-mono text-muted-foreground w-9 text-right shrink-0">{blockPct.toFixed(0)}%</span>
+                          <span className="text-sm font-mono text-muted-foreground w-9 text-right shrink-0">{blockPct.toFixed(0)}%</span>
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] text-amber-500 font-medium w-14 shrink-0">{rule.challenged.toLocaleString()} chg</span>
+                          <span className="text-sm text-warning font-medium w-14 shrink-0">{rule.challenged.toLocaleString()} chg</span>
                           <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
-                            <div className="h-full bg-amber-500/65 rounded-full transition-all" style={{ width: `${challPct}%` }} />
+                            <div className="h-full bg-warning/65 rounded-full transition-all" style={{ width: `${challPct}%` }} />
                           </div>
-                          <span className="text-[10px] font-mono text-muted-foreground w-9 text-right shrink-0">{challPct.toFixed(0)}%</span>
+                          <span className="text-sm font-mono text-muted-foreground w-9 text-right shrink-0">{challPct.toFixed(0)}%</span>
                         </div>
                       </div>
                     </div>
@@ -578,7 +572,7 @@ export default function ThreatIntelligence() {
                 })}
               </div>
             ) : (
-              <p className="text-[12px] text-muted-foreground text-center py-8">No WAF rule data</p>
+              <p className="text-xs text-muted-foreground text-center py-8">No WAF rule data</p>
             )}
           </CardContent>
         </Card>
@@ -588,9 +582,9 @@ export default function ThreatIntelligence() {
           <CardHeader className="px-4 py-3.5 border-b border-border">
             <div className="flex items-center gap-2">
               <BookOpen className="w-3.5 h-3.5 icon-neutral" />
-              <CardTitle className="text-[13px] font-semibold">Security Rule Hits</CardTitle>
+              <CardTitle className="text-sm font-semibold">Security Rule Hits</CardTitle>
             </div>
-            <CardDescription className="text-[11px]">
+            <CardDescription className="text-xs">
               Custom rules matched in Phase 1  deterministic hard decisions
             </CardDescription>
           </CardHeader>
@@ -598,51 +592,51 @@ export default function ThreatIntelligence() {
             {customRulesLoading ? (
               <SkeletonRows rows={4} />
             ) : customRuleItems.length > 0 ? (
-              <div className="divide-y divide-border/40 max-h-[340px] overflow-y-auto scrollbar-thin">
+              <div className="divide-y divide-border/40 max-h-85 overflow-y-auto scrollbar-thin">
                 {customRuleItems.map((rule, idx) => {
                   const total = rule.total || 1
                   const blockPct  = Math.min((rule.blocked / total) * 100, 100)
                   const challPct  = Math.min((rule.challenged / total) * 100, 100)
                   const actionColor = rule.blocked > rule.challenged
-                    ? 'text-red-500 bg-red-500/10'
-                    : 'text-amber-500 bg-amber-500/10'
+                    ? 'text-danger bg-danger/10'
+                    : 'text-warning bg-warning/10'
                   const dominantAction = rule.blocked > rule.challenged ? 'block' : 'challenge'
                   return (
                     <div key={rule.rule_id} className="py-2.5 px-1 hover:bg-muted/20 rounded transition-colors">
                       <div className="flex items-center gap-2 mb-2">
-                        <span className="text-[10px] font-mono text-muted-foreground/60 w-5 text-right shrink-0">{idx + 1}</span>
+                        <span className="text-sm font-mono text-muted-foreground/60 w-5 text-right shrink-0">{idx + 1}</span>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className="text-[12px] font-medium text-foreground truncate">
+                            <span className="text-xs font-medium text-foreground truncate">
                               {rule.rule_name || `Rule #${rule.rule_id}`}
                             </span>
-                            <span className="text-[9px] font-mono text-muted-foreground/60">#{rule.rule_id}</span>
+                            <span className="text-sm font-mono text-muted-foreground/60">#{rule.rule_id}</span>
                           </div>
                         </div>
                         <div className="flex items-center gap-2 shrink-0">
-                          <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${actionColor}`}>
-                            {dominantAction.toUpperCase()}
+                          <span className={`text-sm font-medium px-1.5 py-0.5 rounded ${actionColor}`}>
+                            <span className="capitalize">{dominantAction}</span>
                           </span>
-                          <span className="text-[11px] font-mono text-muted-foreground">{rule.total.toLocaleString()} hits</span>
+                          <span className="text-xs font-mono text-muted-foreground">{rule.total.toLocaleString()} hits</span>
                         </div>
                       </div>
                       <div className="pl-7 space-y-1.5">
                         {rule.blocked > 0 && (
                           <div className="flex items-center gap-2">
-                            <span className="text-[10px] text-red-500 font-medium w-16 shrink-0">{rule.blocked.toLocaleString()} blk</span>
+                            <span className="text-sm text-danger font-medium w-16 shrink-0">{rule.blocked.toLocaleString()} blk</span>
                             <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
-                              <div className="h-full bg-red-500/75 rounded-full transition-all" style={{ width: `${blockPct}%` }} />
+                              <div className="h-full bg-danger/75 rounded-full transition-all" style={{ width: `${blockPct}%` }} />
                             </div>
-                            <span className="text-[10px] font-mono text-muted-foreground w-9 text-right shrink-0">{blockPct.toFixed(0)}%</span>
+                            <span className="text-sm font-mono text-muted-foreground w-9 text-right shrink-0">{blockPct.toFixed(0)}%</span>
                           </div>
                         )}
                         {rule.challenged > 0 && (
                           <div className="flex items-center gap-2">
-                            <span className="text-[10px] text-amber-500 font-medium w-16 shrink-0">{rule.challenged.toLocaleString()} chg</span>
+                            <span className="text-sm text-warning font-medium w-16 shrink-0">{rule.challenged.toLocaleString()} chg</span>
                             <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
-                              <div className="h-full bg-amber-500/65 rounded-full transition-all" style={{ width: `${challPct}%` }} />
+                              <div className="h-full bg-warning/65 rounded-full transition-all" style={{ width: `${challPct}%` }} />
                             </div>
-                            <span className="text-[10px] font-mono text-muted-foreground w-9 text-right shrink-0">{challPct.toFixed(0)}%</span>
+                            <span className="text-sm font-mono text-muted-foreground w-9 text-right shrink-0">{challPct.toFixed(0)}%</span>
                           </div>
                         )}
                       </div>
@@ -653,7 +647,7 @@ export default function ThreatIntelligence() {
             ) : (
               <div className="flex flex-col items-center justify-center py-10 text-muted-foreground">
                 <BookOpen className="w-8 h-8 mb-2 opacity-20" />
-                <p className="text-[12px]">No custom rule hits in this range</p>
+                <p className="text-xs">No custom rule hits in this range</p>
               </div>
             )}
           </CardContent>
@@ -668,9 +662,9 @@ export default function ThreatIntelligence() {
           <CardHeader className="px-4 py-3.5 border-b border-border">
             <div className="flex items-center gap-2">
               <MapPin className="w-3.5 h-3.5 icon-neutral" />
-              <CardTitle className="text-[13px] font-semibold">Country Risk</CardTitle>
+              <CardTitle className="text-sm font-semibold">Country Risk</CardTitle>
             </div>
-            <CardDescription className="text-[11px]">
+            <CardDescription className="text-xs">
               Top countries by traffic volume with block rate
             </CardDescription>
           </CardHeader>
@@ -678,22 +672,22 @@ export default function ThreatIntelligence() {
             <div className="space-y-0 divide-y divide-border/40 max-h-72 overflow-y-auto scrollbar-thin">
               {countries.length > 0 ? countries.slice(0, 15).map((c: { country: string; total: number; blocked: number; block_rate: number }, idx: number) => {
                 const pct = c.block_rate ?? 0
-                const riskColor = pct >= 50 ? 'text-red-500' : pct >= 20 ? 'text-amber-500' : 'text-emerald-500'
+                const riskColor = pct >= 50 ? 'text-danger' : pct >= 20 ? 'text-warning' : 'text-success'
                 return (
                   <div key={c.country} className="flex items-center gap-2.5 py-2 hover:bg-muted/20 px-1 rounded transition-colors">
-                    <span className="text-[10px] font-mono text-muted-foreground/60 w-5 text-right shrink-0">{idx + 1}</span>
+                    <span className="text-sm font-mono text-muted-foreground/60 w-5 text-right shrink-0">{idx + 1}</span>
                     <span className="text-base leading-none shrink-0">{getCountryFlag(c.country)}</span>
-                    <span className="text-[12px] font-medium text-foreground flex-1 min-w-0 truncate">
+                    <span className="text-xs font-medium text-foreground flex-1 min-w-0 truncate">
                       {getCountryName(c.country)}
                     </span>
-                    <span className="text-[11px] font-mono text-muted-foreground shrink-0">{c.total.toLocaleString()}</span>
-                    <span className={`text-[11px] font-bold shrink-0 w-12 text-right ${riskColor}`}>
+                    <span className="text-xs font-mono text-muted-foreground shrink-0">{c.total.toLocaleString()}</span>
+                    <span className={`text-xs font-medium shrink-0 w-12 text-right ${riskColor}`}>
                       {pct.toFixed(1)}%
                     </span>
                   </div>
                 )
               }) : (
-                <p className="text-[12px] text-muted-foreground text-center py-8">No country data</p>
+                <p className="text-xs text-muted-foreground text-center py-8">No country data</p>
               )}
             </div>
           </CardContent>
@@ -704,9 +698,9 @@ export default function ThreatIntelligence() {
           <CardHeader className="px-4 py-3.5 border-b border-border">
             <div className="flex items-center gap-2">
               <Bot className="w-3.5 h-3.5 icon-neutral" />
-              <CardTitle className="text-[13px] font-semibold">Bot Intelligence</CardTitle>
+              <CardTitle className="text-sm font-semibold">Bot Intelligence</CardTitle>
             </div>
-            <CardDescription className="text-[11px]">
+            <CardDescription className="text-xs">
               Top blocked user-agents from bot detection scoring
             </CardDescription>
           </CardHeader>
@@ -714,14 +708,14 @@ export default function ThreatIntelligence() {
             <div className="space-y-0 divide-y divide-border/40 max-h-72 overflow-y-auto scrollbar-thin">
               {bots.length > 0 ? bots.slice(0, 15).map((bot, idx) => (
                 <div key={idx} className="flex items-start gap-2.5 py-2 hover:bg-muted/20 px-1 rounded transition-colors">
-                  <span className="text-[10px] font-mono text-muted-foreground/60 w-5 text-right shrink-0 mt-0.5">{idx + 1}</span>
-                  <p className="text-[11px] text-muted-foreground font-mono flex-1 min-w-0 leading-snug break-all line-clamp-2" title={bot.ua}>
+                  <span className="text-sm font-mono text-muted-foreground/60 w-5 text-right shrink-0 mt-0.5">{idx + 1}</span>
+                  <p className="text-xs text-muted-foreground font-mono flex-1 min-w-0 leading-snug break-all line-clamp-2" title={bot.ua}>
                     {bot.ua}
                   </p>
-                  <span className="text-[11px] font-semibold text-foreground shrink-0">{bot.count.toLocaleString()}</span>
+                  <span className="text-xs font-semibold text-foreground shrink-0">{bot.count.toLocaleString()}</span>
                 </div>
               )) : (
-                <p className="text-[12px] text-muted-foreground text-center py-8">No bot data</p>
+                <p className="text-xs text-muted-foreground text-center py-8">No bot data</p>
               )}
             </div>
           </CardContent>

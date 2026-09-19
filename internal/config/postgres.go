@@ -45,7 +45,6 @@ func envInt(key string, def int) int {
 	return def
 }
 
-
 func (p *Postgres) GetAppConfig(domain string) (*model.AppConfig, error) {
 	query := `
 		SELECT 
@@ -63,8 +62,8 @@ func (p *Postgres) GetAppConfig(domain string) (*model.AppConfig, error) {
 	if err == sql.ErrNoRows {
 
 		return &model.AppConfig{
-			AppID:              "default",
-			Domain:             domain,
+			AppID:  "default",
+			Domain: domain,
 		}, nil
 	}
 

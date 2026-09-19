@@ -14,8 +14,8 @@ import type {
   ProtocolAnomalyConfig,
   WAFConfig,
   ScoringConfig,
-  LogEntry,
   LogQueryParams,
+  LogBatchResponse,
   ErrorResponse,
   SuccessResponse,
   HealthResponse,
@@ -134,6 +134,13 @@ class ApiClient {
     delete: (id: string): Promise<SuccessResponse> => {
       return this.request<SuccessResponse>(`/api/v1/apps/${id}`, {
         method: 'DELETE',
+      });
+    },
+
+    setEnabled: (id: string, enabled: boolean): Promise<SuccessResponse> => {
+      return this.request<SuccessResponse>(`/api/v1/apps/${id}/enabled`, {
+        method: 'PUT',
+        body: JSON.stringify({ enabled }),
       });
     },
 
@@ -427,11 +434,11 @@ class ApiClient {
   };
 
   logs = {
-    query: (params?: LogQueryParams): Promise<{ data: LogEntry[]; total: number }> => {
+    query: (params?: LogQueryParams): Promise<LogBatchResponse> => {
       const searchParams = new URLSearchParams();
 
       if (params?.limit) searchParams.append('limit', params.limit.toString());
-      if (params?.offset) searchParams.append('offset', params.offset.toString());
+      if (params?.cursor) searchParams.append('cursor', params.cursor);
       if (params?.action) searchParams.append('action', params.action);
       if (params?.app_id) searchParams.append('app_id', params.app_id);
       if (params?.q) searchParams.append('q', params.q);
@@ -442,7 +449,7 @@ class ApiClient {
       const query = searchParams.toString();
       const endpoint = query ? `/api/v1/logs?${query}` : '/api/v1/logs';
 
-      return this.request<{ data: LogEntry[]; total: number }>(endpoint);
+      return this.request<LogBatchResponse>(endpoint);
     },
   };
 
@@ -458,8 +465,8 @@ class ApiClient {
       });
     },
 
-    getStats: (): Promise<{ basic: number; attack: number; error: number }> => {
-      return this.request<{ basic: number; attack: number; error: number }>('/api/v1/rate-limit/stats');
+    getStats: (): Promise<{ basic: number; attack: number; error: number; stream_tcp: number; stream_udp: number }> => {
+      return this.request<{ basic: number; attack: number; error: number; stream_tcp: number; stream_udp: number }>('/api/v1/rate-limit/stats');
     },
   };
 

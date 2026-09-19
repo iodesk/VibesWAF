@@ -6,7 +6,6 @@ import (
 	"github.com/iodesk/VibesWAF/internal/pipeline"
 )
 
-
 type FieldType int
 
 const (
@@ -16,7 +15,6 @@ const (
 	FieldTypeIP
 )
 
-
 type FieldDef struct {
 	Name        string
 	Type        FieldType
@@ -24,7 +22,6 @@ type FieldDef struct {
 	Description string
 	Extractor   func(*pipeline.Context) interface{}
 }
-
 
 var FieldRegistry = map[string]FieldDef{
 
@@ -50,7 +47,6 @@ var FieldRegistry = map[string]FieldDef{
 		Extractor:   extractIsDatacenter,
 	},
 
-
 	"asn": {
 		Name:        "asn",
 		Type:        FieldTypeInt,
@@ -65,7 +61,6 @@ var FieldRegistry = map[string]FieldDef{
 		Description: "Country code (ISO 3166-1 alpha-2)",
 		Extractor:   extractCountry,
 	},
-
 
 	"http.host": {
 		Name:        "http.host",
@@ -110,7 +105,6 @@ var FieldRegistry = map[string]FieldDef{
 		Extractor:   extractHTTPMethod,
 	},
 
-
 	"http.ua": {
 		Name:        "http.ua",
 		Type:        FieldTypeString,
@@ -139,7 +133,6 @@ var FieldRegistry = map[string]FieldDef{
 		Description: "Accept header",
 		Extractor:   extractHTTPAccept,
 	},
-
 
 	"client.os": {
 		Name:        "client.os",
@@ -198,7 +191,6 @@ var FieldRegistry = map[string]FieldDef{
 		Extractor:   extractClientIsTablet,
 	},
 
-
 	"req.rate": {
 		Name:        "req.rate",
 		Type:        FieldTypeInt,
@@ -207,8 +199,6 @@ var FieldRegistry = map[string]FieldDef{
 		Extractor:   extractReqRate,
 	},
 }
-
-
 
 func extractIPSrc(ctx *pipeline.Context) interface{} {
 	return ctx.ClientIP
@@ -224,7 +214,6 @@ func extractIPVersion(ctx *pipeline.Context) interface{} {
 func extractIsDatacenter(ctx *pipeline.Context) interface{} {
 	return ctx.IsDatacenter
 }
-
 
 func extractASN(ctx *pipeline.Context) interface{} {
 	return int(ctx.ASN)

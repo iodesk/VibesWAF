@@ -31,20 +31,20 @@ export function StatCard({ title, value, icon, variant, percentage, description,
             {icon}
           </div>
           {trend !== undefined && (
-            <div className="flex items-center gap-0.5 text-[11px] font-medium text-muted-foreground">
+            <div className="flex items-center gap-0.5 text-xs font-medium text-muted-foreground">
               <ArrowUpRight className="w-3 h-3" />
               {Math.abs(trend).toFixed(1)}%
             </div>
           )}
         </div>
-        <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-1">{title}</p>
+        <p className="text-xs font-medium text-muted-foreground mb-1">{title}</p>
         <div className="flex items-baseline gap-2">
-          <span className="text-2xl font-bold text-foreground tabular-nums">{value.toLocaleString()}</span>
+          <span className="text-2xl font-medium text-foreground tabular-nums">{value.toLocaleString()}</span>
           {percentage !== undefined && (
-            <span className="text-[11px] font-medium text-muted-foreground">{percentage.toFixed(1)}%</span>
+            <span className="text-xs font-medium text-muted-foreground">{percentage.toFixed(1)}%</span>
           )}
         </div>
-        <p className="text-[11px] text-muted-foreground mt-1">{description}</p>
+        <p className="text-xs text-muted-foreground mt-1">{description}</p>
       </CardContent>
     </Card>
   )

@@ -20,11 +20,11 @@ const stableSessionTTL = 4 * time.Hour
 const storedFieldCount = 4
 
 type StableSessionEvidence struct {
-	JA4Match   bool   `json:"ja4_match"`
-	JA4HMatch  bool   `json:"ja4h_match"`
-	FPMatch    bool   `json:"fp_match"`
-	UAMatch    bool   `json:"ua_match"`
-	Reduction  int    `json:"reduction"`
+	JA4Match  bool `json:"ja4_match"`
+	JA4HMatch bool `json:"ja4h_match"`
+	FPMatch   bool `json:"fp_match"`
+	UAMatch   bool `json:"ua_match"`
+	Reduction int  `json:"reduction"`
 }
 
 type StableSessionScorer struct {
@@ -34,6 +34,10 @@ type StableSessionScorer struct {
 }
 
 func NewStableSessionScorer(getConfig func() *model.ScoringConfig, redis *cache.RedisClient) *StableSessionScorer {
+	if getConfig == nil {
+		getConfig = func() *model.ScoringConfig { return nil }
+	}
+
 	return &StableSessionScorer{
 		getConfig: getConfig,
 		redis:     redis,
@@ -47,6 +51,7 @@ func (h *StableSessionScorer) Handle(ctx *pipeline.Context) error {
 	}
 
 	cfg := h.getConfig()
+	sessionTTL := stableSessionTimings(cfg)
 	if cfg == nil {
 		return nil
 	}
@@ -74,7 +79,7 @@ func (h *StableSessionScorer) Handle(ctx *pipeline.Context) error {
 
 	if err != nil || stored == "" {
 		newValue := buildStoredValue(ja4, ja4hHeaderHash, fingerprint, uaHash)
-		h.redis.Set(context.Background(), key, newValue, stableSessionTTL)
+		h.redis.Set(context.Background(), key, newValue, sessionTTL)
 		ctx.AddTrace(pipeline.StageTrace{
 			Stage:  "stable_session",
 			Result: "NEW",
@@ -111,7 +116,7 @@ func (h *StableSessionScorer) Handle(ctx *pipeline.Context) error {
 
 	if ja4Match && fpMatch {
 		newValue := buildStoredValue(ja4, ja4hHeaderHash, fingerprint, uaHash)
-		h.redis.Set(context.Background(), key, newValue, stableSessionTTL)
+		h.redis.Set(context.Background(), key, newValue, sessionTTL)
 		ctx.AddScore(pipeline.ScoreCategoryTrust, "stable_session", reduction)
 		h.appCfg.LogDebug("[TRUST] Stable session: ip=%s reduction=%d", ctx.ClientIP, reduction)
 
@@ -131,7 +136,7 @@ func (h *StableSessionScorer) Handle(ctx *pipeline.Context) error {
 		})
 	} else {
 		newValue := buildStoredValue(ja4, ja4hHeaderHash, fingerprint, uaHash)
-		h.redis.Set(context.Background(), key, newValue, stableSessionTTL)
+		h.redis.Set(context.Background(), key, newValue, sessionTTL)
 		h.appCfg.LogDebug("[TRUST] Stable session mismatch: ip=%s", ctx.ClientIP)
 
 		evidence := StableSessionEvidence{

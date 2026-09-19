@@ -205,7 +205,7 @@ export default function AppForm() {
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <Button variant="ghost" onClick={() => navigate('/applications')} className="text-muted-foreground font-bold text-xs uppercase tracking-wider">Cancel</Button>
+          <Button variant="ghost" onClick={() => navigate('/applications')} className="text-muted-foreground font-medium text-xs">Cancel</Button>
           <Button onClick={handleSave} className="shadow-none px-6">
             {isEdit ? <Save className="w-4 h-4 mr-2" /> : <Plus className="w-4 h-4 mr-2" />}
             {isEdit ? 'Save' : 'Create'}
@@ -217,9 +217,9 @@ export default function AppForm() {
       <div className="lg:hidden mb-4">
         <Tabs value={activeTab} onValueChange={setActiveTab} tabs={tabList} />
         {!isEdit && (
-          <div className="mt-3 flex items-start gap-2 p-3 bg-red-600/10 dark:bg-red-400/10 rounded-lg border border-red-600/20 dark:border-red-400/20">
-            <Info className="w-4 h-4 text-red-600 dark:text-red-400 mt-0.5 shrink-0" />
-            <p className="text-[11px] text-red-600 dark:text-red-400 leading-relaxed font-medium">
+          <div className="mt-3 flex items-start gap-2 p-3 bg-danger/10 dark:bg-danger/10 rounded-lg border border-danger/20 dark:border-danger/20">
+            <Info className="w-4 h-4 text-danger dark:text-danger mt-0.5 shrink-0" />
+            <p className="text-xs text-danger dark:text-danger leading-relaxed font-medium">
               {isStream
                 ? <><strong className="font-bold">IP Access</strong> tab will be available after you create the application.</>
                 : <><strong className="font-bold">IP Access</strong> and <strong className="font-bold">Security Rules</strong> tabs will be available after you create the application.</>
@@ -234,9 +234,9 @@ export default function AppForm() {
         <div className="hidden lg:flex flex-col gap-2 w-60 shrink-0">
           <Tabs value={activeTab} onValueChange={setActiveTab} tabs={tabList} orientation="vertical" />
           {!isEdit && (
-            <div className="flex items-start gap-2 p-3 bg-red-600/10 dark:bg-red-400/10 rounded-lg border border-red-600/20 dark:border-red-400/20">
-              <Info className="w-3.5 h-3.5 text-red-600 dark:text-red-400 mt-0.5 shrink-0" />
-              <p className="text-[10px] text-red-600 dark:text-red-400 leading-relaxed font-medium">
+            <div className="flex items-start gap-2 p-3 bg-danger/10 dark:bg-danger/10 rounded-lg border border-danger/20 dark:border-danger/20">
+              <Info className="w-3.5 h-3.5 text-danger dark:text-danger mt-0.5 shrink-0" />
+              <p className="text-sm text-danger dark:text-danger leading-relaxed font-medium">
                 {isStream
                   ? <><strong>IP Access</strong> available after creating.</>
                   : <><strong>IP Access</strong> and <strong>Security Rules</strong> available after creating.</>

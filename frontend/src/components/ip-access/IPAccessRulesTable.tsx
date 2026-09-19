@@ -29,22 +29,22 @@ export function IPAccessRulesTable({ rules, onEdit, onDelete, onToggle }: IPAcce
         <table className="w-full">
           <thead className="sticky top-0 bg-background/95 backdrop-blur-sm border-b border-border z-10">
             <tr>
-              <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6 w-20">
+              <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6 w-20">
                 Order
               </th>
-              <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6">
+              <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6">
                 IP / CIDR
               </th>
-              <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6">
+              <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6">
                 Notes
               </th>
-              <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6 w-32">
+              <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6 w-32">
                 Action
               </th>
-              <th className="text-left text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6 w-32">
+              <th className="text-left text-xs font-semibold text-muted-foreground py-4 px-6 w-32">
                 Status
               </th>
-              <th className="text-right text-[11px] font-bold text-muted-foreground uppercase tracking-wider py-4 px-6 w-32">
+              <th className="text-right text-xs font-semibold text-muted-foreground py-4 px-6 w-32">
                 Actions
               </th>
             </tr>
@@ -53,12 +53,12 @@ export function IPAccessRulesTable({ rules, onEdit, onDelete, onToggle }: IPAcce
             {rules.map((rule) => (
               <tr key={rule.id} className="group hover:bg-muted/30 transition-colors">
                 <td className="py-4 px-6">
-                  <Badge variant="outline" className="font-mono text-[10px] py-0 px-2 h-5">
+                  <Badge variant="outline" className="font-mono py-0 px-2 h-5">
                     #{rule.id}
                   </Badge>
                 </td>
                 <td className="py-4 px-6">
-                  <code className="text-[10px] font-mono text-foreground bg-muted/50 p-1 px-1.5 rounded border border-border/50 inline-block">
+                  <code className="text-sm font-mono text-foreground bg-muted/50 p-1 px-1.5 rounded border border-border/50 inline-block">
                     {rule.ip_range}
                   </code>
                 </td>
@@ -68,12 +68,7 @@ export function IPAccessRulesTable({ rules, onEdit, onDelete, onToggle }: IPAcce
                   </span>
                 </td>
                 <td className="py-4 px-6">
-                  <Badge
-                    className={`capitalize text-[10px] font-bold py-0.5 px-2.5 rounded-full border-none shadow-none ${rule.action === 'block' ? 'action-block' :
-                        rule.action === 'challenge' ? 'action-challenge' :
-                          'action-allow'
-                      }`}
-                  >
+                  <Badge className={`capitalize py-0.5 px-2.5 rounded-full border-none shadow-none ${rule.action === 'block' ? 'action-block' : rule.action === 'challenge' ? 'action-challenge' : 'action-allow' }`} >
                     {rule.action}
                   </Badge>
                 </td>
@@ -81,12 +76,12 @@ export function IPAccessRulesTable({ rules, onEdit, onDelete, onToggle }: IPAcce
                   {rule.enabled ? (
                     <div className="flex items-center gap-1.5">
                       <div className="w-1.5 h-1.5 rounded-full status-active" />
-                      <span className="text-[11px] font-medium text-muted-foreground">Active</span>
+                      <span className="text-xs font-medium text-muted-foreground">Active</span>
                     </div>
                   ) : (
                     <div className="flex items-center gap-1.5">
                       <div className="w-1.5 h-1.5 rounded-full bg-muted-foreground/30" />
-                      <span className="text-[11px] font-medium text-muted-foreground">Disabled</span>
+                      <span className="text-xs font-medium text-muted-foreground">Disabled</span>
                     </div>
                   )}
                 </td>

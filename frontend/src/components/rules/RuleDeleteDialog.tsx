@@ -13,7 +13,7 @@ interface RuleDeleteDialogProps {
 export function RuleDeleteDialog({ open, onOpenChange, rule, onConfirm }: RuleDeleteDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md p-0 overflow-hidden border-none shadow-2xl">
+      <DialogContent className="max-w-md p-0 overflow-hidden border-none">
         <DialogHeader className="px-6 py-5 bg-muted border-b border-border">
           <div className="flex items-center gap-3 text-foreground">
             <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
@@ -32,13 +32,13 @@ export function RuleDeleteDialog({ open, onOpenChange, rule, onConfirm }: RuleDe
         <DialogFooter className="px-6 py-4 bg-muted border-t border-border">
           <Button
             variant="ghost"
-            className="text-muted-foreground font-bold"
+            className="text-muted-foreground font-medium"
             onClick={() => onOpenChange(false)}
           >
             Cancel
           </Button>
           <Button
-            className="bg-destructive hover:bg-destructive/90 text-destructive-foreground shadow-none px-6 font-bold"
+            className="bg-destructive hover:bg-destructive/90 text-destructive-foreground shadow-none px-6 font-medium"
             onClick={onConfirm}
           >
             Confirm Delete

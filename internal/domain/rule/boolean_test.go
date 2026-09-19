@@ -54,7 +54,6 @@ func TestBooleanFields(t *testing.T) {
 				return
 			}
 
-
 			parser := NewParser(tokens)
 			ast, err := parser.Parse()
 			if err != nil {
@@ -63,7 +62,6 @@ func TestBooleanFields(t *testing.T) {
 				}
 				return
 			}
-
 
 			validator := NewValidator()
 			err = validator.Validate(ast)

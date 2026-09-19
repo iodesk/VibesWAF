@@ -9,6 +9,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { ThemeProvider, useTheme } from './contexts/ThemeContext'
 import { DemoProvider, useDemo } from './contexts/DemoContext'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
+import LogoMark from './components/shared/LogoMark'
 
 const Dashboard    = lazy(() => import('./pages/dashboard/Dashboard'))
 const Applications = lazy(() => import('./pages/applications/Applications'))
@@ -70,7 +71,7 @@ function ThemeToggleButton() {
     <button
       onClick={toggleTheme}
       aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
-      className="p-1.5 rounded transition-colors text-[hsl(var(--color-sidebar-foreground))] sidebar-hover hover:text-[hsl(var(--color-sidebar-text))]"
+      className="p-1.5 rounded transition-colors text-sidebar-foreground sidebar-hover hover:text-sidebar-text"
     >
       {theme === 'light'
         ? <Sun size={15} />
@@ -85,16 +86,15 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
   const { logout } = useAuth()
 
   return (
-    <div className="flex flex-col h-full bg-[hsl(var(--color-sidebar))]">
+    <div className="flex flex-col h-full bg-sidebar">
 
       {/* Logo */}
       <div className="flex items-center gap-2.5 px-4 h-14 border-b sidebar-border shrink-0">
         <div className="w-7 h-7 rounded-lg btn-primary flex items-center justify-center shrink-0">
-          <Shield className="w-4 h-4 text-white" />
+          <LogoMark className="w-7 h-7" />
         </div>
         <div className="flex flex-col leading-none">
-          <span className="font-semibold text-[13px] text-[hsl(var(--color-sidebar-text))] tracking-tight">VibesWAF</span>
-          <span className="text-[10px] text-[hsl(var(--color-sidebar-foreground))]">WAF Platform</span>
+          <span className="font-semibold text-13px text-sidebar-text tracking-tight">VibesWAF</span>
         </div>
       </div>
 
@@ -102,7 +102,7 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
       <nav className="flex-1 px-3 py-4 space-y-5 overflow-y-auto scrollbar-thin">
         {navGroups.map((group) => (
           <div key={group.label}>
-            <p className="px-2 mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-[hsl(var(--color-sidebar-foreground))] opacity-60 select-none">
+            <p className="px-2 mb-1.5 text-13px font-semibold text-sidebar-foreground select-none">
               {group.label}
             </p>
             <div className="space-y-0.5">
@@ -114,15 +114,15 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
                     key={item.name}
                     to={item.href}
                     onClick={onClose}
-                    className={`flex items-center gap-2.5 px-2.5 py-2 text-[15px] rounded-md transition-all ${
+                    className={`flex items-center gap-2.5 px-2.5 py-2 text-13px rounded-md transition-all ${
                       isActive
-                        ? 'bg-primary/20 text-[hsl(var(--color-sidebar-active))] font-medium'
-                        : 'text-[hsl(var(--color-sidebar-foreground))] sidebar-hover hover:text-[hsl(var(--color-sidebar-text))]'
+                        ? 'bg-primary/20 text-sidebar-active font-medium'
+                        : 'text-sidebar-foreground sidebar-hover hover:text-sidebar-text'
                     }`}
                   >
-                    <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[hsl(var(--color-sidebar-active))]' : ''}`} />
+                    <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-sidebar-active' : ''}`} />
                     <span>{item.name}</span>
-                    {isActive && <ChevronRight className="ml-auto w-3 h-3 text-[hsl(var(--color-sidebar-active))]" />}
+                    {isActive && <ChevronRight className="ml-auto w-3 h-3 text-sidebar-active" />}
                   </Link>
                 )
               })}
@@ -135,14 +135,11 @@ function Sidebar({ onClose }: { onClose?: () => void }) {
       <div className="px-3 py-3 border-t sidebar-border shrink-0">
         <button
           onClick={logout}
-          className="flex items-center gap-2.5 w-full px-2.5 py-2 text-[12px] rounded-md transition-colors text-[hsl(var(--color-sidebar-foreground))] sidebar-hover hover:text-[hsl(var(--color-sidebar-text))]"
+          className="flex items-center gap-2.5 w-full px-2.5 py-2 text-13px rounded-md transition-colors text-sidebar-foreground sidebar-hover hover:text-sidebar-text"
         >
           <LogOut className="w-3.5 h-3.5 shrink-0" />
           <span>Sign out</span>
         </button>
-        <div className="px-2.5 pt-2">
-          <span className="text-[13px] text-[hsl(var(--color-sidebar-foreground))] opacity-50">VibesWAF</span>
-        </div>
       </div>
     </div>
   )
@@ -152,12 +149,12 @@ function DemoBanner() {
   const { isDemoMode, serverIP } = useDemo()
   if (!isDemoMode) return null
   return (
-    <div className="sticky top-0 z-50 bg-amber-600 dark:bg-amber-700 px-4 py-2 flex items-center gap-3 flex-wrap lg:hidden">
-      <span className="text-[10px] font-bold text-white uppercase tracking-wider bg-white/20 px-1.5 py-0.5 rounded">Demo</span>
-      <span className="text-[11px] text-white/80">Add/Edit per app only</span>
+    <div className="sticky top-0 z-50 bg-warning dark:bg-warning px-4 py-2 flex items-center gap-3 flex-wrap lg:hidden">
+      <span className="text-sm font-medium text-white bg-white/20 px-1.5 py-0.5 rounded">Demo</span>
+      <span className="text-xs text-white/80">Add/Edit per app only</span>
       {serverIP && (
-        <span className="text-[12px] text-white/90">
-          Point domain: <span className="font-mono font-bold text-white">{serverIP}</span>
+        <span className="text-xs text-white/90">
+          Point domain: <span className="font-mono font-medium text-white">{serverIP}</span>
         </span>
       )}
     </div>
@@ -177,14 +174,14 @@ function PageHeader() {
     <header className="border-b border-border bg-card/95 backdrop-blur-sm shrink-0">
       <div className="h-14 flex items-center px-6 gap-4">
         <div className="flex-1 min-w-0 flex items-center gap-3">
-          <h1 className="text-[14px] font-semibold text-foreground truncate">{pageTitle}</h1>
+          <h1 className="text-sm font-semibold text-foreground truncate">{pageTitle}</h1>
           {isDemoMode && (
             <>
-              <span className="hidden lg:inline text-[10px] font-bold text-white uppercase tracking-wider bg-amber-600 dark:bg-amber-700 px-2 py-0.5 rounded">Demo</span>
-              <span className="hidden lg:inline text-[11px] text-amber-600 dark:text-amber-400/80">Add/Edit per app only</span>
+              <span className="hidden lg:inline text-sm font-medium text-white bg-warning dark:bg-warning px-2 py-0.5 rounded">Demo</span>
+              <span className="hidden lg:inline text-xs text-warning dark:text-warning/80">Add/Edit per app only</span>
               {serverIP && (
-                <span className="hidden lg:inline text-[11px] text-amber-600 dark:text-amber-400/80">
-                  Point domain: <span className="font-mono font-bold">{serverIP}</span>
+                <span className="hidden lg:inline text-xs text-warning dark:text-warning/80">
+                  Point domain: <span className="font-mono font-medium">{serverIP}</span>
                 </span>
               )}
             </>
@@ -200,12 +197,12 @@ function PageHeader() {
           </button>
           {user && (
             <div className="flex items-center gap-2 pl-2 border-l border-border">
-              <div className="w-7 h-7 rounded-full btn-primary/10 flex items-center justify-center">
-                <span className="text-[11px] font-bold text-primary uppercase">
+              <div className="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+                <span className="text-xs font-medium text-primary">
                   {user.username.charAt(0)}
                 </span>
               </div>
-              <span className="text-[12px] font-medium text-foreground hidden sm:block">{user.username}</span>
+              <span className="text-xs font-medium text-foreground hidden sm:block">{user.username}</span>
             </div>
           )}
         </div>
@@ -259,16 +256,16 @@ function AppContent() {
       {/* Main column */}
       <div className="flex-1 lg:ml-64 flex flex-col h-screen pt-14 lg:pt-0 w-full min-w-0 overflow-y-auto">
         {/* Mobile header */}
-        <div className="lg:hidden fixed top-0 left-0 right-0 z-40 h-14 bg-[hsl(var(--color-sidebar))] border-b sidebar-border flex items-center px-4 gap-3">
+        <div className="lg:hidden fixed top-0 left-0 right-0 z-40 h-14 bg-sidebar border-b sidebar-border flex items-center px-4 gap-3">
           <div className="w-7 h-7 rounded-lg btn-primary flex items-center justify-center shrink-0">
-            <Shield className="w-4 h-4 text-white" />
+            <LogoMark className="w-7 h-7" />
           </div>
-          <span className="font-semibold text-[13px] text-[hsl(var(--color-sidebar-text))]">VibesWAF</span>
+          <span className="font-semibold text-13px text-sidebar-text">VibesWAF</span>
           <div className="ml-auto flex items-center gap-1">
             <ThemeToggleButton />
             <button
               onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-              className="p-2 rounded-md transition-colors text-[hsl(var(--color-sidebar-foreground))] sidebar-hover hover:text-[hsl(var(--color-sidebar-text))]"
+              className="p-2 rounded-md transition-colors text-sidebar-foreground sidebar-hover hover:text-sidebar-text"
             >
               {isSidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -280,7 +277,7 @@ function AppContent() {
           </div>
           <DemoBanner />
         </div>
-        <main className="flex-1 min-w-0 w-full max-w-[1400px] mx-auto py-4 sm:py-6 px-4 sm:px-[6%] lg:px-[8%]">
+        <main className="flex-1 min-w-0 w-full max-w-350 mx-auto py-4 sm:py-6 px-4 sm:px-[6%] lg:px-[8%]">
           <Suspense fallback={<LoadingFallback />}>
             <Routes>
               <Route path="/"                        element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />

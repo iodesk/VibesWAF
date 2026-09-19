@@ -2,7 +2,6 @@ package model
 
 import "time"
 
-
 type BotPattern struct {
 	ID          int       `db:"id"`
 	PatternType string    `db:"pattern_type"`
@@ -19,14 +18,12 @@ type BotPattern struct {
 	PatternLower string `db:"-"`
 }
 
-
 type BotWhitelist struct {
 	ID          int       `db:"id"`
 	IPRange     string    `db:"ip_range"`
 	Description string    `db:"description"`
 	CreatedAt   time.Time `db:"created_at"`
 }
-
 
 type BotScore struct {
 	TotalScore int
@@ -36,12 +33,10 @@ type BotScore struct {
 	Metadata   map[string]interface{}
 }
 
-
 type ScoreReason struct {
 	Rule  string
 	Score int
 }
-
 
 func (bs *BotScore) Add(rule string, score int) {
 	bs.TotalScore += score

@@ -25,7 +25,7 @@ func NewCertificateHandler(certService *service.CertificateService) *Certificate
 
 func (h *CertificateHandler) ListCertificates(w http.ResponseWriter, r *http.Request) {
 	appID := r.URL.Query().Get("app_id")
-	
+
 	config.GetAppConfig().LogDebug("[CertHandler] List certificates requested, app_id=%s", appID)
 
 	var certs []*dto.CertificateResponse

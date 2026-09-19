@@ -90,47 +90,37 @@ export const CertificateDetailsDialog = ({
           <div className="space-y-6">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-medium text-muted-foreground">Status</label>
+                <label className="text-xs font-medium text-muted-foreground">Status</label>
                 <div className="mt-1">
-                  <Badge
-                    variant={
-                      certificate.status === 'valid'
-                        ? 'success'
-                        : certificate.status === 'pending'
-                        ? 'secondary'
-                        : certificate.is_expiring_soon
-                        ? 'warning'
-                        : 'destructive'
-                    }
-                  >
+                  <Badge variant={ certificate.status === 'valid' ? 'success' : certificate.status === 'pending' ? 'secondary' : certificate.is_expiring_soon ? 'warning' : 'destructive' } >
                     {certificate.status}
                   </Badge>
                 </div>
               </div>
 
               <div>
-                <label className="text-sm font-medium text-muted-foreground">Issuer</label>
+                <label className="text-xs font-medium text-muted-foreground">Issuer</label>
                 <p className="mt-1 text-sm">{certificate.issuer || '—'}</p>
               </div>
 
               <div>
-                <label className="text-sm font-medium text-muted-foreground">Expires At</label>
+                <label className="text-xs font-medium text-muted-foreground">Expires At</label>
                 <p className="mt-1 text-sm">
                   {certificate.status === 'pending' ? '—' : formatDate(certificate.expires_at)}
                 </p>
               </div>
 
               <div>
-                <label className="text-sm font-medium text-muted-foreground">Days Until Expiry</label>
+                <label className="text-xs font-medium text-muted-foreground">Days Until Expiry</label>
                 <p
                   className={`mt-1 text-sm font-medium ${
                     certificate.status === 'pending'
                       ? 'text-muted-foreground'
                       : certificate.days_until_expiry < 0
-                      ? 'text-red-600'
+                      ? 'text-danger'
                       : certificate.days_until_expiry < 30
-                      ? 'text-yellow-600'
-                      : 'text-green-600'
+                      ? 'text-warning'
+                      : 'text-success'
                   }`}
                 >
                   {certificate.status === 'pending'
@@ -142,10 +132,10 @@ export const CertificateDetailsDialog = ({
               </div>
 
               <div>
-                <label className="text-sm font-medium text-muted-foreground">Auto Renew</label>
+                <label className="text-xs font-medium text-muted-foreground">Auto Renew</label>
                 <p className="mt-1 text-sm">
                   {certificate.auto_renew ? (
-                    <span className="text-green-600 flex items-center gap-1">
+                    <span className="text-success flex items-center gap-1">
                       <CheckCircle className="w-4 h-4" />
                       Enabled
                     </span>
@@ -160,7 +150,7 @@ export const CertificateDetailsDialog = ({
 
               {certificate.last_renew_at && (
                 <div>
-                  <label className="text-sm font-medium text-muted-foreground">Last Renewed</label>
+                  <label className="text-xs font-medium text-muted-foreground">Last Renewed</label>
                   <p className="mt-1 text-sm">{formatDate(certificate.last_renew_at)}</p>
                 </div>
               )}

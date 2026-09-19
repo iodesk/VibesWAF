@@ -58,7 +58,7 @@ export function SortableRuleRow({ rule, onDelete, onToggle, onEdit, isReordering
         )}
       </td>
       <td className="py-4 px-6 w-16">
-        <Badge variant="outline" className="font-mono text-[10px] py-0 px-2 h-5 badge-tint">
+        <Badge variant="outline" className="font-mono py-0 px-2 h-5 badge-tint">
           #{rule.priority}
         </Badge>
       </td>
@@ -74,7 +74,7 @@ export function SortableRuleRow({ rule, onDelete, onToggle, onEdit, isReordering
             }`}
           />
           <span
-            className="font-bold text-xs text-foreground hover:text-foreground cursor-pointer truncate"
+            className="font-medium text-xs text-foreground hover:text-foreground cursor-pointer truncate"
             onClick={() => onEdit ? onEdit(rule) : navigate(`/rules-engine/edit/${rule.id}`)}
             title={rule.name}
           >
@@ -84,31 +84,19 @@ export function SortableRuleRow({ rule, onDelete, onToggle, onEdit, isReordering
       </td>
       <td className="py-4 px-6">
         <code
-          className="text-[10px] font-mono text-muted-foreground bg-muted/50 p-1 px-1.5 rounded border border-border/50 inline-block max-w-[200px] lg:max-w-md truncate"
+          className="text-sm font-mono text-muted-foreground bg-muted/50 p-1 px-1.5 rounded border border-border/50 inline-block max-w-50 lg:max-w-md truncate"
           title={rule.expression_raw}
         >
           {rule.expression_raw}
         </code>
       </td>
       <td className="py-4 px-6 w-24">
-        <span className="font-mono text-[12px] py-0 px-2 h-5 text-foreground">
+        <span className="font-mono text-xs py-0 px-2 h-5 text-foreground">
           {triggerCount || 0}
         </span>
       </td>
       <td className="py-4 px-6 w-32">
-        <Badge
-          className={`capitalize text-[10px] font-bold py-0.5 px-2.5 rounded-full border-none shadow-none ${
-            rule.action === 'block'
-              ? 'action-block'
-              : rule.action === 'challenge'
-              ? 'action-challenge'
-              : rule.action === 'allow'
-              ? 'action-allow'
-              : rule.action === 'skip'
-              ? 'action-skip'
-              : 'bg-muted text-muted-foreground'
-          }`}
-        >
+        <Badge className={`capitalize py-0.5 px-2.5 rounded-full border-none shadow-none ${ rule.action === 'block' ? 'action-block' : rule.action === 'challenge' ? 'action-challenge' : rule.action === 'allow' ? 'action-allow' : rule.action === 'skip' ? 'action-skip' : 'bg-muted text-muted-foreground' }`} >
           {rule.action}
         </Badge>
       </td>
@@ -116,12 +104,12 @@ export function SortableRuleRow({ rule, onDelete, onToggle, onEdit, isReordering
         {rule.enabled ? (
           <div className="flex items-center gap-1.5">
             <div className="w-1.5 h-1.5 rounded-full status-active rounded-full" />
-            <span className="text-[11px] font-medium text-muted-foreground">Active</span>
+            <span className="text-xs font-medium text-muted-foreground">Active</span>
           </div>
         ) : (
           <div className="flex items-center gap-1.5">
             <div className="w-1.5 h-1.5 rounded-full bg-muted-foreground/40" />
-            <span className="text-[11px] font-medium text-muted-foreground">Disabled</span>
+            <span className="text-xs font-medium text-muted-foreground">Disabled</span>
           </div>
         )}
       </td>
@@ -150,7 +138,7 @@ export function SortableRuleRow({ rule, onDelete, onToggle, onEdit, isReordering
             size="icon"
             onClick={() => onDelete(rule)}
             title="Delete"
-            className="h-8 w-8 text-muted-foreground hover:text-red-600"
+            className="h-8 w-8 text-muted-foreground hover:text-danger"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </Button>
