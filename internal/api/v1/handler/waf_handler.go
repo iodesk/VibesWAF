@@ -16,6 +16,7 @@ import (
 	"github.com/iodesk/VibesWAF/internal/logger"
 	"github.com/iodesk/VibesWAF/internal/metrics"
 	"github.com/iodesk/VibesWAF/internal/pages"
+	"github.com/iodesk/VibesWAF/internal/perf"
 	"github.com/iodesk/VibesWAF/internal/pipeline"
 	handlers "github.com/iodesk/VibesWAF/internal/pipeline/handlers"
 	"github.com/iodesk/VibesWAF/internal/ratelimit"
@@ -238,7 +239,8 @@ func (h *WAFHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	pipelineErr := h.pipeline.Execute(ctx)
+	// Benchmark/collection wrapper: same call, measured from the outside.
+	pipelineErr := perf.Track(h.pipeline, ctx)
 
 	if ctx.Action == "" {
 		ctx.Action = "allow"
@@ -256,12 +258,14 @@ func (h *WAFHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	// Trusted history: clean requests build the streak, violations are counted per class
 	if h.trustedHistory != nil {
-		if !shouldProxy {
+		if shouldResetTrustedHistory(ctx, shouldProxy) {
 			h.trustedHistory.ResetHistory(ctx.ClientIP)
-		} else if violations := h.trustedHistory.RequestViolations(ctx); len(violations) > 0 {
-			h.trustedHistory.RecordViolations(ctx, violations)
-		} else {
-			h.trustedHistory.RecordCleanRequest(ctx.ClientIP)
+		} else if shouldProxy {
+			if violations := h.trustedHistory.RequestViolations(ctx); len(violations) > 0 {
+				h.trustedHistory.RecordViolations(ctx, violations)
+			} else {
+				h.trustedHistory.RecordCleanRequest(ctx.ClientIP)
+			}
 		}
 	}
 
@@ -289,6 +293,7 @@ func (h *WAFHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				proxyStart := time.Now()
 				h.proxyToUpstream(w, r, resolvedApp, *upstream, ctx.ClientIP)
 				upstreamDuration = time.Since(proxyStart)
+				perf.ObserveUpstream(upstreamDuration.Microseconds())
 				status = http.StatusOK
 			} else {
 				pages.ServeDefaultPage(w, r.Host)
@@ -300,6 +305,13 @@ func (h *WAFHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	totalDuration := time.Since(startTime)
 	h.logRequest(startTime, r, ctx, appID, status, pipelineDuration, upstreamDuration, totalDuration)
+}
+
+func shouldResetTrustedHistory(ctx *pipeline.Context, shouldProxy bool) bool {
+	if shouldProxy {
+		return false
+	}
+	return ctx.CurrentDecision.Source != "flood" || ctx.CurrentDecision.Reason != "flood_penalty_active"
 }
 
 func (h *WAFHandler) logRequest(startTime time.Time, r *http.Request, ctx *pipeline.Context, appID string, status int, pipelineDuration, upstreamDuration, totalDuration time.Duration) {

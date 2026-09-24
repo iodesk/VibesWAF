@@ -19,13 +19,18 @@ type AnalyticsHandler struct {
 	wafStatsCache *analyticsCache[WAFStatsResponse]
 }
 
+// dashboardCacheTTL covers the dashboard's 60s polling interval with margin, so
+// a poll is usually served from cache instead of re-reading millions of rows
+// from ClickHouse inside the WAF process.
+const dashboardCacheTTL = 90 * time.Second
+
 func NewAnalyticsHandler(logger *logger.Clickhouse) *AnalyticsHandler {
 	return &AnalyticsHandler{
 		logger:        logger,
-		trafficCache:  newAnalyticsCache[TrafficAnalyticsResponse](30 * time.Second),
-		threatsCache:  newAnalyticsCache[[]ThreatEntry](30 * time.Second),
-		insightsCache: newAnalyticsCache[DashboardInsightsResponse](30 * time.Second),
-		wafStatsCache: newAnalyticsCache[WAFStatsResponse](30 * time.Second),
+		trafficCache:  newAnalyticsCache[TrafficAnalyticsResponse](dashboardCacheTTL),
+		threatsCache:  newAnalyticsCache[[]ThreatEntry](dashboardCacheTTL),
+		insightsCache: newAnalyticsCache[DashboardInsightsResponse](dashboardCacheTTL),
+		wafStatsCache: newAnalyticsCache[WAFStatsResponse](dashboardCacheTTL),
 	}
 }
 
@@ -246,7 +251,7 @@ func (h *AnalyticsHandler) GetTrafficAnalytics(w http.ResponseWriter, r *http.Re
 	}
 	appID := r.URL.Query().Get("app_id")
 	defer startAnalyticsEndpointTrace("dashboard.traffic", rangeParam, appID, config.GetAppConfig().LogInfo)()
-	response, err := h.trafficCache.get(r.Context(), rangeParam+":"+appID, func(ctx context.Context) (TrafficAnalyticsResponse, error) {
+	response, err := h.trafficCache.getNamed(r.Context(), "dashboard.traffic", rangeParam+":"+appID, func(ctx context.Context) (TrafficAnalyticsResponse, error) {
 		return h.loadTrafficAnalytics(ctx, rangeParam, appID)
 	})
 	if err != nil {
@@ -406,7 +411,7 @@ func (h *AnalyticsHandler) GetTopThreats(w http.ResponseWriter, r *http.Request)
 	}
 	appID := r.URL.Query().Get("app_id")
 	defer startAnalyticsEndpointTrace("dashboard.threats", rangeParam, appID, config.GetAppConfig().LogInfo)()
-	threats, err := h.threatsCache.get(r.Context(), rangeParam+":"+appID, func(ctx context.Context) ([]ThreatEntry, error) {
+	threats, err := h.threatsCache.getNamed(r.Context(), "dashboard.top_threats", rangeParam+":"+appID, func(ctx context.Context) ([]ThreatEntry, error) {
 		return h.loadTopThreats(ctx, rangeParam, appID)
 	})
 	if err != nil {
@@ -704,7 +709,7 @@ func (h *AnalyticsHandler) GetDashboardInsights(w http.ResponseWriter, r *http.R
 	defer startAnalyticsEndpointTrace("dashboard.insights", rangeParam, appID, config.GetAppConfig().LogInfo)()
 
 	cacheKey := rangeParam + ":" + appID
-	resp, err := h.insightsCache.get(r.Context(), cacheKey, func(loadCtx context.Context) (DashboardInsightsResponse, error) {
+	resp, err := h.insightsCache.getNamed(r.Context(), "dashboard.insights", cacheKey, func(loadCtx context.Context) (DashboardInsightsResponse, error) {
 		return h.loadDashboardInsights(loadCtx, rangeParam, appID)
 	})
 	if err != nil {
@@ -906,7 +911,7 @@ func (h *AnalyticsHandler) GetWAFStats(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer startAnalyticsEndpointTrace("dashboard.waf_stats", rangeParam, "", config.GetAppConfig().LogInfo)()
-	stats, err := h.wafStatsCache.get(r.Context(), rangeParam, func(ctx context.Context) (WAFStatsResponse, error) {
+	stats, err := h.wafStatsCache.getNamed(r.Context(), "dashboard.waf_stats", rangeParam, func(ctx context.Context) (WAFStatsResponse, error) {
 		return h.loadWAFStats(ctx, rangeParam)
 	})
 	if err != nil {

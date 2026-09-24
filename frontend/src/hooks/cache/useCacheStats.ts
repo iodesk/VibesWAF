@@ -31,7 +31,7 @@ export function useCacheStats() {
       })
       return res.json()
     },
-    refetchInterval: 5000,
-    staleTime: 4000,
+    refetchInterval: 15000,
+    staleTime: 12000,
   })
 }

@@ -3,7 +3,7 @@ import { Routes, Route, Link, useLocation, Navigate } from 'react-router-dom'
 import {
   LayoutDashboard, Globe, Gauge, Bot, Activity,
   Shield, ShieldAlert, LogOut, Menu, X, Sun, Moon,
-  ChevronRight, Bell, Lock, Target, AlertTriangle, Radar, Fingerprint
+  ChevronRight, Bell, Lock, Target, AlertTriangle, Radar, Fingerprint, Cpu
 } from 'lucide-react'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { ThemeProvider, useTheme } from './contexts/ThemeContext'
@@ -25,6 +25,7 @@ const IPReputation = lazy(() => import('./pages/security/IPReputation'))
 const Logs         = lazy(() => import('./pages/monitoring/Logs'))
 const ThreatIntelligence = lazy(() => import('./pages/monitoring/ThreatIntelligence'))
 const Fingerprints = lazy(() => import('./pages/monitoring/Fingerprints'))
+const Performance  = lazy(() => import('./pages/system/Performance'))
 const Login        = lazy(() => import('./pages/auth/Login'))
 const Setup        = lazy(() => import('./pages/auth/Setup'))
 
@@ -61,6 +62,12 @@ const navGroups = [
       { name: 'Logs',               href: '/logs',               icon: Activity },
       { name: 'Threat Intelligence', href: '/threat-intelligence', icon: Radar },
       { name: 'Fingerprints',        href: '/fingerprints',        icon: Fingerprint },
+    ],
+  },
+  {
+    label: 'System',
+    items: [
+      { name: 'Performance', href: '/performance', icon: Cpu },
     ],
   },
 ]
@@ -298,6 +305,7 @@ function AppContent() {
               <Route path="/logs"                    element={<ProtectedRoute><Logs /></ProtectedRoute>} />
               <Route path="/threat-intelligence"    element={<ProtectedRoute><ThreatIntelligence /></ProtectedRoute>} />
               <Route path="/fingerprints"           element={<ProtectedRoute><Fingerprints /></ProtectedRoute>} />
+              <Route path="/performance"            element={<ProtectedRoute><Performance /></ProtectedRoute>} />
             </Routes>
           </Suspense>
         </main>

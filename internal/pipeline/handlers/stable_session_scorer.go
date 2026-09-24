@@ -16,6 +16,7 @@ import (
 
 const stableSessionKeyPrefix = "ss:"
 const stableSessionTTL = 4 * time.Hour
+const stableSessionTimeout = 25 * time.Millisecond
 
 const storedFieldCount = 4
 
@@ -31,6 +32,7 @@ type StableSessionScorer struct {
 	getConfig func() *model.ScoringConfig
 	redis     *cache.RedisClient
 	appCfg    *config.AppConfig
+	l1        *stableSessionL1
 }
 
 func NewStableSessionScorer(getConfig func() *model.ScoringConfig, redis *cache.RedisClient) *StableSessionScorer {
@@ -42,6 +44,7 @@ func NewStableSessionScorer(getConfig func() *model.ScoringConfig, redis *cache.
 		getConfig: getConfig,
 		redis:     redis,
 		appCfg:    config.GetAppConfig(),
+		l1:        newStableSessionL1(),
 	}
 }
 
@@ -74,20 +77,44 @@ func (h *StableSessionScorer) Handle(ctx *pipeline.Context) error {
 		return nil
 	}
 
-	key := stableSessionKeyPrefix + ctx.ClientIP
-	stored, err := h.redis.Get(context.Background(), key)
+	ip := ctx.ClientIP
+	key := stableSessionKeyPrefix + ip
 
-	if err != nil || stored == "" {
-		newValue := buildStoredValue(ja4, ja4hHeaderHash, fingerprint, uaHash)
-		h.redis.Set(context.Background(), key, newValue, sessionTTL)
-		ctx.AddTrace(pipeline.StageTrace{
-			Stage:  "stable_session",
-			Result: "NEW",
-			Reason: "Fingerprint recorded",
-		})
-		return nil
+	var stored string
+	var getUS int64
+	l1Hit := false
+
+	if cached, ok := h.l1.get(ip); ok {
+		stored = cached
+		l1Hit = true
+	} else {
+		tGet := time.Now()
+		redisCtx, redisCancel := context.WithTimeout(context.Background(), stableSessionTimeout)
+		val, err := h.redis.Get(redisCtx, key)
+		redisCancel()
+		getUS = time.Since(tGet).Microseconds()
+
+		if err != nil || val == "" {
+			newValue := buildStoredValue(ja4, ja4hHeaderHash, fingerprint, uaHash)
+			tSet := time.Now()
+			redisCtx, redisCancel = context.WithTimeout(context.Background(), stableSessionTimeout)
+			h.redis.Set(redisCtx, key, newValue, sessionTTL)
+			redisCancel()
+			setUS := time.Since(tSet).Microseconds()
+			h.l1.set(ip, newValue)
+			recordSSTimings(ctx, getUS, 0, setUS, "new")
+			ctx.AddTrace(pipeline.StageTrace{
+				Stage:  "stable_session",
+				Result: "NEW",
+				Reason: "Fingerprint recorded",
+			})
+			return nil
+		}
+		stored = val
+		h.l1.set(ip, stored)
 	}
 
+	tLocal := time.Now()
 	parts := strings.Split(stored, "|")
 
 	var storedJA4, storedJA4H, storedFP, storedUA string
@@ -97,10 +124,7 @@ func (h *StableSessionScorer) Handle(ctx *pipeline.Context) error {
 		storedFP = parts[2]
 		storedUA = parts[3]
 	} else {
-		storedJA4 = ""
-		storedJA4H = ""
 		storedFP = stored
-		storedUA = ""
 	}
 
 	ja4Match := storedJA4 == ja4 && ja4 != ""
@@ -108,17 +132,28 @@ func (h *StableSessionScorer) Handle(ctx *pipeline.Context) error {
 	fpMatch := storedFP == fingerprint
 	uaMatch := storedUA != "" && uaHash != "" && storedUA == uaHash
 
-	// Set context keys for trace metadata
 	if storedUA != "" {
 		ctx.SetExtra("prev_ua_hash", storedUA)
 	}
 	ctx.SetExtra("ua_match", uaMatch)
+	localUS := time.Since(tLocal).Microseconds()
 
 	if ja4Match && fpMatch {
-		newValue := buildStoredValue(ja4, ja4hHeaderHash, fingerprint, uaHash)
-		h.redis.Set(context.Background(), key, newValue, sessionTTL)
+		if !l1Hit {
+			newValue := buildStoredValue(ja4, ja4hHeaderHash, fingerprint, uaHash)
+			tSet := time.Now()
+			redisCtx, redisCancel := context.WithTimeout(context.Background(), stableSessionTimeout)
+			h.redis.Set(redisCtx, key, newValue, sessionTTL)
+			redisCancel()
+			setUS := time.Since(tSet).Microseconds()
+			h.l1.set(ip, newValue)
+			recordSSTimings(ctx, getUS, localUS, setUS, "ttl_refresh")
+		} else {
+			recordSSTimings(ctx, getUS, localUS, 0, "l1_hit")
+		}
+
 		ctx.AddScore(pipeline.ScoreCategoryTrust, "stable_session", reduction)
-		h.appCfg.LogDebug("[TRUST] Stable session: ip=%s reduction=%d", ctx.ClientIP, reduction)
+		h.appCfg.LogDebug("[TRUST] Stable session: ip=%s reduction=%d", ip, reduction)
 
 		evidence := StableSessionEvidence{
 			JA4Match:  ja4Match,
@@ -136,8 +171,14 @@ func (h *StableSessionScorer) Handle(ctx *pipeline.Context) error {
 		})
 	} else {
 		newValue := buildStoredValue(ja4, ja4hHeaderHash, fingerprint, uaHash)
-		h.redis.Set(context.Background(), key, newValue, sessionTTL)
-		h.appCfg.LogDebug("[TRUST] Stable session mismatch: ip=%s", ctx.ClientIP)
+		tSet := time.Now()
+		redisCtx, redisCancel := context.WithTimeout(context.Background(), stableSessionTimeout)
+		h.redis.Set(redisCtx, key, newValue, sessionTTL)
+		redisCancel()
+		setUS := time.Since(tSet).Microseconds()
+		h.l1.set(ip, newValue)
+		h.appCfg.LogDebug("[TRUST] Stable session mismatch: ip=%s", ip)
+		recordSSTimings(ctx, getUS, localUS, setUS, "fp_changed")
 
 		evidence := StableSessionEvidence{
 			JA4Match:  ja4Match,
@@ -156,6 +197,15 @@ func (h *StableSessionScorer) Handle(ctx *pipeline.Context) error {
 	}
 
 	return nil
+}
+
+// recordSSTimings stores per-op microseconds into ctx.Extra for the
+// slow-request breakdown. setReason describes why the SET was performed.
+func recordSSTimings(ctx *pipeline.Context, getUS, localUS, setUS int64, setReason string) {
+	ctx.SetExtra("ss_get_us", getUS)
+	ctx.SetExtra("ss_local_us", localUS)
+	ctx.SetExtra("ss_set_us", setUS)
+	ctx.SetExtra("ss_set_reason", setReason)
 }
 
 func buildStoredValue(ja4, ja4hHeaderHash, fingerprint, uaHash string) string {

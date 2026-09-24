@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+	"sync"
 	texttemplate "text/template"
 	"time"
 
@@ -21,28 +22,72 @@ var (
 	blockedTmpl   *template.Template
 	defaultTmpl   *template.Template
 	challengeTmpl *texttemplate.Template
+
+	// Template source sizes estimate the rendered page, so a reused buffer
+	// already has room and never has to grow during a request.
+	blockedTmplSize   int
+	defaultTmplSize   int
+	challengeTmplSize int
 )
 
 func init() {
-	blockedTmpl = mustLoad("blocked.html")
-	defaultTmpl = mustLoad("default.html")
-	challengeTmpl = mustLoadText("challenge.html")
+	blockedTmpl, blockedTmplSize = mustLoad("blocked.html")
+	defaultTmpl, defaultTmplSize = mustLoad("default.html")
+	challengeTmpl, challengeTmplSize = mustLoadText("challenge.html")
 }
 
-func mustLoad(name string) *template.Template {
+func mustLoad(name string) (*template.Template, int) {
 	raw, err := htmlFiles.ReadFile(name)
 	if err != nil {
 		panic("pages: failed to read " + name + ": " + err.Error())
 	}
-	return template.Must(template.New(name).Parse(string(raw)))
+	return template.Must(template.New(name).Parse(string(raw))), len(raw)
 }
 
-func mustLoadText(name string) *texttemplate.Template {
+func mustLoadText(name string) (*texttemplate.Template, int) {
 	raw, err := htmlFiles.ReadFile(name)
 	if err != nil {
 		panic("pages: failed to read " + name + ": " + err.Error())
 	}
-	return texttemplate.Must(texttemplate.New(name).Parse(string(raw)))
+	return texttemplate.Must(texttemplate.New(name).Parse(string(raw))), len(raw)
+}
+
+const (
+	renderBufInitial   = 4 << 10
+	renderBufMaxRetain = 512 << 10
+)
+
+// renderBufs reuses the buffers pages are rendered into. A challenge page is
+// ~11KB, and allocating one per response made the service allocate hundreds of
+// megabytes during a request burst, which kept the garbage collector running on
+// the single processor it has. Reusing the buffer keeps the rendered page
+// unchanged; only the allocation is gone.
+var renderBufs = sync.Pool{
+	New: func() any {
+		buf := &bytes.Buffer{}
+		buf.Grow(renderBufInitial)
+		return buf
+	},
+}
+
+// takeRenderBuf returns an empty buffer with room for a page of about size bytes.
+func takeRenderBuf(size int) *bytes.Buffer {
+	buf := renderBufs.Get().(*bytes.Buffer)
+	buf.Reset()
+	if size > buf.Cap() {
+		buf.Grow(size)
+	}
+	return buf
+}
+
+// releaseRenderBuf clears the buffer and returns it to the pool. Content is
+// dropped on release, so a page can never be served from leftovers.
+func releaseRenderBuf(buf *bytes.Buffer) {
+	if buf.Cap() > renderBufMaxRetain {
+		return
+	}
+	buf.Reset()
+	renderBufs.Put(buf)
 }
 
 var (
@@ -105,8 +150,10 @@ type DefaultPageData struct {
 }
 
 func ServeDefaultPage(w http.ResponseWriter, host string) {
-	var buf bytes.Buffer
-	if err := defaultTmpl.Execute(&buf, DefaultPageData{Host: host}); err != nil {
+	buf := takeRenderBuf(defaultTmplSize)
+	defer releaseRenderBuf(buf)
+
+	if err := defaultTmpl.Execute(buf, DefaultPageData{Host: host}); err != nil {
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return
 	}
@@ -158,8 +205,10 @@ func ServeBlockedPage(w http.ResponseWriter, ip, host, reason string) {
 		RayID:     generateRayID(),
 		Host:      host,
 	}
-	var buf bytes.Buffer
-	if err := blockedTmpl.Execute(&buf, data); err != nil {
+	buf := takeRenderBuf(blockedTmplSize)
+	defer releaseRenderBuf(buf)
+
+	if err := blockedTmpl.Execute(buf, data); err != nil {
 		http.Error(w, "Access Denied", http.StatusForbidden)
 		return
 	}
@@ -185,8 +234,10 @@ type ChallengePageData struct {
 }
 
 func ServeChallengePage(w http.ResponseWriter, data ChallengePageData) {
-	var buf bytes.Buffer
-	if err := challengeTmpl.Execute(&buf, data); err != nil {
+	buf := takeRenderBuf(challengeTmplSize)
+	defer releaseRenderBuf(buf)
+
+	if err := challengeTmpl.Execute(buf, data); err != nil {
 		log.Printf("[PAGES] Challenge template execute error: %v", err)
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return

@@ -21,6 +21,7 @@ import (
 	"github.com/iodesk/VibesWAF/internal/logger"
 	"github.com/iodesk/VibesWAF/internal/migration"
 	"github.com/iodesk/VibesWAF/internal/model"
+	"github.com/iodesk/VibesWAF/internal/perf"
 	"github.com/iodesk/VibesWAF/internal/pipeline"
 	"github.com/iodesk/VibesWAF/internal/pipeline/handlers"
 	"github.com/iodesk/VibesWAF/internal/ratelimit"
@@ -244,30 +245,55 @@ func main() {
 
 	p := pipeline.New(pipeline.PipelineConfig{
 		Phase1: []pipeline.Handler{
-			handlers.NewChallengeValidator(botDetectionService),
-			handlers.NewIPAccessHandler(ipAccessService),
-			handlers.NewFloodHandler(floodProtector, rateLimitService),
-			handlers.NewRateLimitHandler(rateLimitService),
-			handlers.NewCacheCheckHandler(decisionCache),
-			handlers.NewRulesEngineHandler(ruleService, decisionCache),
+			perf.Wrap("challenge_validator", handlers.NewChallengeValidator(botDetectionService)),
+			perf.Wrap("ip_access_rule", handlers.NewIPAccessHandler(ipAccessService)),
+			perf.Wrap("flood", handlers.NewFloodHandler(floodProtector, rateLimitService)),
+			perf.Wrap("rate_limit", handlers.NewRateLimitHandler(rateLimitService)),
+			perf.Wrap("decision_cache", handlers.NewCacheCheckHandler(decisionCache)),
+			perf.Wrap("custom_rules", handlers.NewRulesEngineHandler(ruleService, decisionCache)),
 		},
 		Phase2: []pipeline.Handler{
-			handlers.NewIPReputationScorer(getScoringConfig, ipReputationService),
-			handlers.NewBotDetectionHandler(botDetectionService),
-			handlers.NewWAFEngineHandler(wafService),
-			handlers.NewProtocolAnomalyHandler(getScoringConfig, repos.Settings),
-			trustedHistoryScorer,
-			stableSessionScorer,
-			handlers.NewTrustScorer(getScoringConfig, botDetectionService),
+			perf.Wrap("ip_reputation", handlers.NewIPReputationScorer(getScoringConfig, ipReputationService)),
+			perf.Wrap("bot_detection", handlers.NewBotDetectionHandler(botDetectionService)),
+			perf.Wrap("waf_anomaly", handlers.NewWAFEngineHandler(wafService)),
+			perf.Wrap("protocol_anomaly", handlers.NewProtocolAnomalyHandler(getScoringConfig, repos.Settings)),
+			perf.Wrap("trusted_history", trustedHistoryScorer),
+			perf.Wrap("stable_session", stableSessionScorer),
+			perf.Wrap("trust", handlers.NewTrustScorer(getScoringConfig, botDetectionService)),
 		},
-		Phase3: pipeline.NewDecisionEngine(getScoringConfig),
+		Phase3: perf.Wrap("decision_engine", pipeline.NewDecisionEngine(getScoringConfig)),
 		Phase4: []pipeline.Handler{
-			pipeline.NewBlockHandler(),
-			handlers.NewChallengeHandler(challengeRegistry, challengeStore, botDetectionService),
+			perf.Wrap("block", pipeline.NewBlockHandler()),
+			perf.Wrap("challenge", handlers.NewChallengeHandler(challengeRegistry, challengeStore, botDetectionService)),
 		},
 		ScoringConfig:    &scoringCfg,
 		GetScoringConfig: getScoringConfig,
 	})
+
+	// Performance collection: measures the pipeline from the outside, it does
+	// not take part in any decision.
+	perf.StartHostSampler(10 * time.Second)
+	cache.SetOpObserver(perf.ObserveRedisOp)
+	cache.SetCmdObserver(perf.ObserveRedisCmdDuration)
+	perf.SetRedisEnabledProvider(redisClient.IsEnabled)
+	perf.SetPoolProvider(redisClient.PoolStatsSnapshot)
+	perf.SetLoggerStatsProvider(func() perf.LoggerStats {
+		stats := clickhouseLogger.DeliveryStats()
+		return perf.LoggerStats{
+			Queued:         stats.Queued,
+			Capacity:       stats.Capacity,
+			DroppedEntries: stats.DroppedEntries,
+			LostEntries:    stats.LostEntries,
+			FailedBatches:  stats.FailedBatches,
+			RetriedBatches: stats.RetriedBatches,
+			AppendErrors:   stats.AppendErrors,
+		}
+	})
+	perf.SetHostSink(func(samples []perf.HostSample) error {
+		return clickhouseLogger.InsertPerfSamples(context.Background(), samples)
+	})
+	perf.StartHostFlush(time.Minute)
+	defer perf.Stop()
 
 	demoService := service.NewDemoService(repos.App, repos.Certificate, repos.Settings)
 	demoService.Start()

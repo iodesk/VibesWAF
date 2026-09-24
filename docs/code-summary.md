@@ -223,6 +223,32 @@ queue, issues/renews/installs to `certDir/<domain>/`. Out of the WAF request pat
 - **`pages/`** — Embeds `*.html` (blocked/default/challenge), minifies, serves
   with `X-Robots-Tag noindex`.
 
+### 3.12 Observability & Performance — `internal/perf/`
+- **Collect-only by design:** nothing in this package takes part in a decision.
+  Handlers are wrapped at assembly (`perf.Wrap`), the pipeline call is measured
+  from the outside (`perf.Track`); no file in `internal/pipeline/` is touched.
+- `collector.go` — per-stage latency histograms (atomic, no per-request
+  allocation for statistics), engine P50/P95/P99 with percentiles interpolated
+  inside a 250µs bucket step, ring buffer of slow requests.
+- `observer.go` — wrapper + `Track`, plus the process-wide collector accessors.
+- `query.go` — ClickHouse query and decision-cache telemetry per name
+  (duration, rows/bytes read, hit/miss, errors).
+- `host.go` — 10s `/proc` + runtime sampler (CPU, iowait, load, swap in/out,
+  RSS, goroutines, GC pause, fds, this process's CPU), ring buffer of 180 samples
+  (30 min).
+- `logger.go` — log writer counters (queued, dropped, lost, retried batches)
+  behind `GET /api/v1/performance/logger`, so a buffer that drops entries cannot
+  pass as a healthy writer.
+- `redis.go` — per-command Redis telemetry (client-side duration, timeouts,
+  errors, slow-command ring) plus the go-redis pool counters; fed by
+  `cache.SetOpObserver` so the cache package does not depend on the collector.
+- `sched.go` — Go scheduler latency (`/sched/latencies:seconds`) per sampling
+  interval: how long goroutines waited to be run.
+- `flush.go` — hands queued host samples to a sink (ClickHouse `perf_sample`,
+  30-day TTL); a failing sink keeps its batch and stays bounded.
+- Consumed by `GET /api/v1/performance/{engine,queries,redis,host}`,
+  `POST /api/v1/performance/reset` and the **System → Performance** page.
+
 ---
 
 ## 4. Frontend (React) — `frontend/src/`
@@ -238,7 +264,8 @@ Auth → Theme → Demo providers wrap the app. Sidebar nav:
 - **Overview:** Dashboard, Applications, SSL Manager
 - **Security:** WAF Settings, Rate Limiter, Bot Detector, IP Reputation,
   Anomaly Behavior, Scoring Engine, Challenge Page
-- **Monitoring:** Logs, Threat Intelligence
+- **Monitoring:** Logs, Threat Intelligence, Fingerprints
+- **System:** Performance
 
 All routes are protected (redirect to `/login`). Legacy `/rules-engine/*` →
 redirect `/applications`.
@@ -252,6 +279,7 @@ redirect `/applications`.
 | `monitoring/` | Logs (searchable table), ThreatIntelligence (threat IPs, WAF/custom-rule intel) |
 | `security/` | WAFEngine, RateLimiter, BotDetector, IPReputation, AnomalyBehavior, ScoringEngine, Challenged, SSLManager |
 | `settings/` | Settings (placeholder) |
+| `system/` | Performance (pipeline stage timings, slow-request breakdown, query telemetry, host/process samples) |
 
 ### 4.4 Data Layer — `src/lib/` + `src/hooks/`
 - **`lib/api/client.ts`** — `ApiClient` class + `wafApi` singleton (all REST

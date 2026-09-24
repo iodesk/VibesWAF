@@ -8,6 +8,7 @@ import (
 
 	clickhouse "github.com/ClickHouse/clickhouse-go/v2"
 	"github.com/google/uuid"
+	"github.com/iodesk/VibesWAF/internal/perf"
 )
 
 type analyticsLogFunc func(string, ...interface{})
@@ -89,6 +90,19 @@ func (t *analyticsQueryTrace) finish(err error) {
 		status = "error"
 		errorText = sanitizeAnalyticsLogValue(err.Error())
 	}
+
+	perf.ObserveQuery(perf.QuerySample{
+		Name:       t.endpoint,
+		Source:     perf.SourceClickHouse,
+		Range:      t.rangeParam,
+		AppID:      t.appID,
+		DurationUS: time.Since(t.started).Microseconds(),
+		RowsRead:   rowsRead,
+		BytesRead:  bytesRead,
+		ResultRows: resultRows,
+		Status:     status,
+		Error:      errorText,
+	})
 
 	t.log(
 		"[AnalyticsQuery] endpoint=%s query=%s range=%s app_id=%s status=%s duration_ms=%d rows_read=%d bytes_read=%d peak_memory_bytes=%d result_rows=%d query_id=%s error=%s",

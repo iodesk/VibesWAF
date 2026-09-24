@@ -34,6 +34,10 @@ func NewRulesEngineHandler(ruleService *service.RuleService, decisionCache *cach
 func (h *RulesEngineHandler) Handle(ctx *pipeline.Context) error {
 	h.appCfg.LogDebug("[RULES] RulesEngineHandler called for IP=%s", ctx.ClientIP)
 
+	if ctx.HardDecision {
+		ctx.AddTrace(pipeline.StageTrace{Stage: "custom_rules", Result: "SKIP", Reason: "hard_decision"})
+		return nil
+	}
 	if ctx.IPRuleTerminal {
 		h.appCfg.LogDebug("[RULES] Skipped: IP rule is terminal")
 		ctx.AddTrace(pipeline.StageTrace{Stage: "custom_rules", Result: "SKIP"})

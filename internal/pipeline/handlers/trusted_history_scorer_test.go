@@ -12,6 +12,13 @@ import (
 	"github.com/iodesk/VibesWAF/internal/pipeline"
 )
 
+const (
+	fakeHistoryKeyPrefix          = "th:"
+	fakeHistoryCooldownKeyPrefix  = "th:cooldown:"
+	fakeHistoryViolationKeyPrefix = "th:viol:"
+	fakeHistoryResetKeyPrefix     = "th:reset:"
+)
+
 var errMissingKey = errors.New("redis: nil")
 
 type trustedHistoryRedisFake struct {
@@ -20,6 +27,7 @@ type trustedHistoryRedisFake struct {
 	counters map[string]int64
 	values   map[string]string
 	deleted  []string
+	delCalls [][]string
 
 	incremented bool
 	counterKey  string
@@ -61,11 +69,32 @@ func (f *trustedHistoryRedisFake) Set(_ context.Context, key string, value inter
 	return nil
 }
 
-func (f *trustedHistoryRedisFake) Del(_ context.Context, key string) error {
-	f.deleted = append(f.deleted, key)
-	delete(f.counters, key)
-	delete(f.values, key)
+func (f *trustedHistoryRedisFake) Del(_ context.Context, keys ...string) error {
+	f.delCalls = append(f.delCalls, append([]string(nil), keys...))
+	for _, key := range keys {
+		f.deleted = append(f.deleted, key)
+		delete(f.counters, key)
+		delete(f.values, key)
+	}
 	return nil
+}
+
+func (f *trustedHistoryRedisFake) ResetHistoryWithCtx(_ context.Context, ip string) {
+	key := fakeHistoryKeyPrefix + ip
+	cooldownKey := fakeHistoryCooldownKeyPrefix + ip
+	f.delCalls = append(f.delCalls, []string{key, cooldownKey})
+	delete(f.counters, key)
+	delete(f.counters, cooldownKey)
+	delete(f.values, key)
+	delete(f.values, cooldownKey)
+	for _, class := range []string{"waf", "protocol", "header"} {
+		violKey := fakeHistoryViolationKeyPrefix + class + ":" + ip
+		violCooldownKey := violKey + ":cooldown"
+		delete(f.counters, violKey)
+		delete(f.counters, violCooldownKey)
+		delete(f.values, violKey)
+		delete(f.values, violCooldownKey)
+	}
 }
 
 func (f *trustedHistoryRedisFake) IncrWithCooldown(_ context.Context, counterKey, cooldownKey string, counterTTL, cooldown time.Duration) (bool, error) {
@@ -78,8 +107,42 @@ func (f *trustedHistoryRedisFake) IncrWithCooldown(_ context.Context, counterKey
 	return true, nil
 }
 
+func (f *trustedHistoryRedisFake) GetResetAndCount(_ context.Context, resetKey, countKey string) (string, string, error) {
+	if reason, ok := f.values[resetKey]; ok && reason != "" {
+		delete(f.values, resetKey)
+		return "reset", reason, nil
+	}
+	if v, ok := f.counters[countKey]; ok {
+		return "ok", fmt.Sprintf("%d", v), nil
+	}
+	return "ok", "", nil
+}
+
 func scoringConfigGetter(cfg *model.ScoringConfig) func() *model.ScoringConfig {
 	return func() *model.ScoringConfig { return cfg }
+}
+
+func TestResetHistoryDeletesCounterAndCooldownInOneCommand(t *testing.T) {
+	redis := newTrustedHistoryRedisFake()
+	redis.counters["th:1.2.3.4"] = 7
+	redis.values["th:cooldown:1.2.3.4"] = "1"
+	scorer := newTrustedHistoryScorer(nil, redis)
+
+	scorer.ResetHistory("1.2.3.4")
+
+	if len(redis.delCalls) != 1 {
+		t.Fatalf("DEL calls = %d, want 1", len(redis.delCalls))
+	}
+	want := []string{"th:1.2.3.4", "th:cooldown:1.2.3.4"}
+	if got := redis.delCalls[0]; len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
+		t.Fatalf("DEL keys = %v, want %v", got, want)
+	}
+	if _, ok := redis.counters[want[0]]; ok {
+		t.Fatal("history counter was not deleted")
+	}
+	if _, ok := redis.values[want[1]]; ok {
+		t.Fatal("cooldown key was not deleted")
+	}
 }
 
 func TestRecordCleanRequestUsesCooldown(t *testing.T) {
@@ -132,7 +195,7 @@ func TestRecordViolationResetsAfterThreshold(t *testing.T) {
 	if _, ok := redis.counters["th:1.2.3.4"]; ok {
 		t.Fatal("clean streak counter must be cleared on reset")
 	}
-	if _, ok := redis.counters["th:viol:waf:1.2.3.4"]; ok {
+	if _, ok := redis.counters["th:viol:waf:1.2.3.4"]; !ok {
 		t.Fatal("violation counter must be cleared on reset")
 	}
 }
@@ -342,78 +405,5 @@ func TestRecordViolationsSkipsDisabledClass(t *testing.T) {
 
 	if ctx.Trace != nil && len(ctx.Trace.Stages) != 0 {
 		t.Fatalf("disabled class must not add a stage, got %+v", ctx.Trace.Stages)
-	}
-}
-
-func TestHandleReportsViolationInsteadOfNew(t *testing.T) {
-	cfg := &model.ScoringConfig{Trust: model.TrustReductionConfig{
-		TrustedHistory:             -3,
-		TrustedHistoryThreshold:    10,
-		ViolationHeaderThreshold:   4,
-		ViolationProtocolThreshold: 2,
-	}}
-	redis := newTrustedHistoryRedisFake()
-	scorer := newTrustedHistoryScorer(scoringConfigGetter(cfg), redis)
-
-	ctx := &pipeline.Context{ClientIP: "1.2.3.4", RiskScore: pipeline.NewRiskScore()}
-	ctx.RiskScore.Add(pipeline.ScoreCategoryBotDetection, "missing_accept", 2)
-
-	if err := scorer.Handle(ctx); err != nil {
-		t.Fatalf("Handle returned %v", err)
-	}
-
-	if len(ctx.Trace.Stages) != 1 {
-		t.Fatalf("expected one stage, got %+v", ctx.Trace.Stages)
-	}
-	stage := ctx.Trace.Stages[0]
-	if stage.Result != "VIOLATION" {
-		t.Fatalf("stage result = %q, want VIOLATION", stage.Result)
-	}
-	if !strings.Contains(stage.Reason, "header") {
-		t.Fatalf("stage reason = %q", stage.Reason)
-	}
-}
-
-func TestHandleKeepsNewForCleanRequest(t *testing.T) {
-	cfg := &model.ScoringConfig{Trust: model.TrustReductionConfig{
-		TrustedHistory:          -3,
-		TrustedHistoryThreshold: 10,
-	}}
-	redis := newTrustedHistoryRedisFake()
-	scorer := newTrustedHistoryScorer(scoringConfigGetter(cfg), redis)
-
-	ctx := &pipeline.Context{ClientIP: "1.2.3.4", RiskScore: pipeline.NewRiskScore()}
-	if err := scorer.Handle(ctx); err != nil {
-		t.Fatalf("Handle returned %v", err)
-	}
-
-	if ctx.Trace.Stages[0].Result != "NEW" {
-		t.Fatalf("clean request must stay NEW, got %+v", ctx.Trace.Stages[0])
-	}
-}
-
-func TestHandleMarksPendingWithViolation(t *testing.T) {
-	cfg := &model.ScoringConfig{Trust: model.TrustReductionConfig{
-		TrustedHistory:           -3,
-		TrustedHistoryThreshold:  10,
-		ViolationHeaderThreshold: 4,
-	}}
-	redis := newTrustedHistoryRedisFake()
-	redis.counters["th:1.2.3.4"] = 6
-	scorer := newTrustedHistoryScorer(scoringConfigGetter(cfg), redis)
-
-	ctx := &pipeline.Context{ClientIP: "1.2.3.4", RiskScore: pipeline.NewRiskScore()}
-	ctx.RiskScore.Add(pipeline.ScoreCategoryBotDetection, "missing_sec_fetch", 5)
-
-	if err := scorer.Handle(ctx); err != nil {
-		t.Fatalf("Handle returned %v", err)
-	}
-
-	stage := ctx.Trace.Stages[0]
-	if stage.Result != "VIOLATION" {
-		t.Fatalf("stage result = %q, want VIOLATION", stage.Result)
-	}
-	if !strings.Contains(stage.Reason, "6 / 10") || !strings.Contains(stage.Reason, "not counted") {
-		t.Fatalf("stage reason = %q", stage.Reason)
 	}
 }

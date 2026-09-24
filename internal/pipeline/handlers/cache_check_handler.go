@@ -27,6 +27,10 @@ func NewCacheCheckHandler(decisionCache *cache.DecisionCache) *CacheCheckHandler
 }
 
 func (h *CacheCheckHandler) Handle(ctx *pipeline.Context) error {
+	if ctx.HardDecision {
+		ctx.AddTrace(pipeline.StageTrace{Stage: "decision_cache", Result: "SKIP", Reason: "hard_decision"})
+		return nil
+	}
 	if ctx.IPRuleTerminal {
 		ctx.AddTrace(pipeline.StageTrace{Stage: "decision_cache", Result: "SKIP"})
 		return nil

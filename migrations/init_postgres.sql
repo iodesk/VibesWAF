@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS applications (
     upstream         TEXT,
     config           JSONB NOT NULL DEFAULT '{}',
     advanced_config  JSONB NOT NULL DEFAULT '{"listen_ipv6": false, "host_header_value": "$http_host", "allow_insecure_ssl": false, "modify_host_header": false, "pass_x_forwarded_host": true, "pass_x_forwarded_proto": true}',
+    enabled          BOOLEAN NOT NULL DEFAULT true,
     under_attack_mode BOOLEAN NOT NULL DEFAULT false,
     created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -17,6 +18,7 @@ CREATE TABLE IF NOT EXISTS applications (
 
 -- Migration: add columns that may not exist yet
 ALTER TABLE applications ADD COLUMN IF NOT EXISTS upstream TEXT;
+ALTER TABLE applications ADD COLUMN IF NOT EXISTS enabled BOOLEAN NOT NULL DEFAULT true;
 ALTER TABLE applications ADD COLUMN IF NOT EXISTS advanced_config JSONB NOT NULL DEFAULT '{"listen_ipv6": false, "host_header_value": "$http_host", "allow_insecure_ssl": false, "modify_host_header": false, "pass_x_forwarded_host": true, "pass_x_forwarded_proto": true}';
 
 -- 2. Security Rules
@@ -387,3 +389,11 @@ INSERT INTO bot_ip_ranges (name, source_type, url, ip_ranges, enabled, descripti
 ON CONFLICT (name) DO NOTHING;
 
 COMMIT;
+
+-- Migration: add wildcard DNS persist columns
+ALTER TABLE certificates ADD COLUMN IF NOT EXISTS wildcard_enabled BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE certificates ADD COLUMN IF NOT EXISTS wildcard_status VARCHAR(20) NOT NULL DEFAULT 'none';
+ALTER TABLE certificates ADD COLUMN IF NOT EXISTS persist_txt_value TEXT NOT NULL DEFAULT '';
+
+-- Migration: add wildcard_method column
+ALTER TABLE certificates ADD COLUMN IF NOT EXISTS wildcard_method VARCHAR(10) NOT NULL DEFAULT '';

@@ -62,3 +62,68 @@ func TestDecisionCacheKeyIsDeterministic(t *testing.T) {
 		t.Fatalf("generateKey is not deterministic: %q != %q", got, want)
 	}
 }
+
+func TestDcL1KnownMissSkipsExpired(t *testing.T) {
+	c := newDcL1()
+	defer c.stop()
+
+	key := "waf:decision:v2:abc"
+
+	if c.knownMiss(key) {
+		t.Fatal("fresh key must not be a known-miss")
+	}
+
+	c.markMiss(key)
+	if !c.knownMiss(key) {
+		t.Fatal("key must be a known-miss immediately after markMiss")
+	}
+
+	c.invalidate(key)
+	if c.knownMiss(key) {
+		t.Fatal("key must not be a known-miss after invalidate")
+	}
+}
+
+func TestDcL1MarkMissThenInvalidateThenMarkAgain(t *testing.T) {
+	c := newDcL1()
+	defer c.stop()
+
+	key := "waf:decision:v2:xyz"
+
+	c.markMiss(key)
+	c.invalidate(key)
+	c.markMiss(key)
+
+	if !c.knownMiss(key) {
+		t.Fatal("key must be a known-miss after second markMiss")
+	}
+}
+
+func TestDcL1ShardingDoesNotCollide(t *testing.T) {
+	c := newDcL1()
+	defer c.stop()
+
+	keys := []string{
+		"waf:decision:v2:aaa",
+		"waf:decision:v2:bbb",
+		"waf:decision:v2:ccc",
+	}
+
+	c.markMiss(keys[0])
+	c.markMiss(keys[1])
+
+	if !c.knownMiss(keys[0]) || !c.knownMiss(keys[1]) {
+		t.Fatal("marked keys must be known-miss")
+	}
+	if c.knownMiss(keys[2]) {
+		t.Fatal("unmarked key must not be known-miss")
+	}
+
+	c.invalidate(keys[0])
+	if c.knownMiss(keys[0]) {
+		t.Fatal("invalidated key must not be known-miss")
+	}
+	if !c.knownMiss(keys[1]) {
+		t.Fatal("other key must still be known-miss after unrelated invalidate")
+	}
+}

@@ -2,8 +2,11 @@ package handler
 
 import (
 	"context"
+	"strings"
 	"sync"
 	"time"
+
+	"github.com/iodesk/VibesWAF/internal/perf"
 )
 
 type analyticsCacheEntry[T any] struct {
@@ -32,10 +35,19 @@ func newAnalyticsCache[T any](ttl time.Duration) *analyticsCache[T] {
 	}
 }
 
+// get is the unnamed variant, used by callers that do not report telemetry.
 func (c *analyticsCache[T]) get(ctx context.Context, key string, load func(context.Context) (T, error)) (T, error) {
+	return c.getNamed(ctx, "", key, load)
+}
+
+// getNamed behaves like get and also reports cache hits, misses and load
+// duration to the performance collector under the given name. The name is a
+// label for observation only: it never takes part in the cache key.
+func (c *analyticsCache[T]) getNamed(ctx context.Context, name, key string, load func(context.Context) (T, error)) (T, error) {
 	c.mu.Lock()
 	if entry, ok := c.entries[key]; ok && time.Now().Before(entry.expiresAt) {
 		c.mu.Unlock()
+		observeCacheLookup(name, key, perf.StatusHit, 0)
 		return entry.value, nil
 	}
 	if call, ok := c.inflight[key]; ok {
@@ -47,12 +59,36 @@ func (c *analyticsCache[T]) get(ctx context.Context, key string, load func(conte
 	c.inflight[key] = call
 	c.mu.Unlock()
 
-	go c.load(key, call, load)
+	go c.loadNamed(key, call, name, load)
 	return waitAnalyticsCacheCall(ctx, call)
 }
 
-func (c *analyticsCache[T]) load(key string, call *analyticsCacheCall[T], load func(context.Context) (T, error)) {
+// observeCacheLookup records one cache observation when a name is set.
+func observeCacheLookup(name, key, status string, duration time.Duration) {
+	if name == "" {
+		return
+	}
+	rangeParam, appID, _ := strings.Cut(key, ":")
+	perf.ObserveQuery(perf.QuerySample{
+		Name:       name,
+		Source:     perf.SourceCache,
+		Range:      rangeParam,
+		AppID:      appID,
+		Status:     status,
+		DurationUS: duration.Microseconds(),
+	})
+}
+
+func (c *analyticsCache[T]) loadNamed(key string, call *analyticsCacheCall[T], name string, load func(context.Context) (T, error)) {
+	started := time.Now()
 	call.value, call.err = load(context.Background())
+	duration := time.Since(started)
+
+	status := perf.StatusMiss
+	if call.err != nil {
+		status = perf.StatusError
+	}
+	observeCacheLookup(name, key, status, duration)
 
 	c.mu.Lock()
 	if call.err == nil {

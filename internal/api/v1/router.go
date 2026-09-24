@@ -233,6 +233,36 @@ func (rt *Router) handleAPIRoutes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if path == "/api/v1/performance/engine" && r.Method == http.MethodGet {
+		rt.authMiddleware.Authenticate(rt.performanceHandler.GetEngine)(w, r)
+		return
+	}
+
+	if path == "/api/v1/performance/logger" && r.Method == http.MethodGet {
+		rt.authMiddleware.Authenticate(rt.performanceHandler.GetLogger)(w, r)
+		return
+	}
+
+	if path == "/api/v1/performance/redis" && r.Method == http.MethodGet {
+		rt.authMiddleware.Authenticate(rt.performanceHandler.GetRedis)(w, r)
+		return
+	}
+
+	if path == "/api/v1/performance/reset" && r.Method == http.MethodPost {
+		rt.authMiddleware.Authenticate(rt.performanceHandler.ResetCollection)(w, r)
+		return
+	}
+
+	if path == "/api/v1/performance/queries" && r.Method == http.MethodGet {
+		rt.authMiddleware.Authenticate(rt.performanceHandler.GetQueries)(w, r)
+		return
+	}
+
+	if path == "/api/v1/performance/host" && r.Method == http.MethodGet {
+		rt.authMiddleware.Authenticate(rt.performanceHandler.GetHost)(w, r)
+		return
+	}
+
 	if path == "/api/v1/cache/stats" && r.Method == http.MethodGet {
 		rt.authMiddleware.Authenticate(func(w http.ResponseWriter, r *http.Request) {
 			rt.cacheHandler.GetStats(w, r)

@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.0.11] - 2026-09-20
+
+### Changed
+
+- Performance page gains a **Log delivery** card and `GET /api/v1/performance/logger`: buffer queued/capacity, dropped entries, lost entries, failed and retried batches. (`internal/perf/logger.go`, `internal/api/v1/handler/performance_handler.go`, `frontend/src/pages/system/Performance.tsx`)
+- New **System → Performance** page backed by a collect-only `internal/perf` package: pipeline stage timings (wrapped at assembly, handlers untouched), query and decision-cache telemetry, Redis command telemetry and host/process samples, plus a `reset window` button. (`internal/perf/**`, `frontend/src/pages/system/Performance.tsx`, `frontend/src/hooks/performance/usePerformance.ts`)
+- `GET /api/v1/performance/{engine,queries,redis,host}` and `POST /api/v1/performance/reset` serve the collected measurements; requests whose engine time crosses 10ms keep their full per-stage breakdown so a stall can be attributed to a stage. (`internal/api/v1/handler/performance_handler.go`, `internal/api/v1/router.go`)
+- Redis is instrumented at the client: every command — including the health pings that run in the request path — reports client-side duration, timeout/error status and the go-redis pool counters, which separates "Redis is slow" from "this process was not running". (`internal/cache/redis_client.go`, `internal/perf/redis.go`)
+- Host samples carry Go scheduler latency (`/sched/latencies:seconds`) and this process's own CPU, and are persisted to the ClickHouse `perf_sample` table (30-day TTL). (`internal/perf/{host,sched,flush}.go`, `internal/logger/perf_sample.go`, `internal/migration/init_clickhouse.sql`)
+
+### Performance
+
+- `trusted_history_scorer` and `stable_session_scorer` Redis calls now carry a 10ms deadline via `context.WithTimeout`, so a stalled Redis cannot block the request past one scheduling quantum. (`internal/pipeline/handlers/{trusted_history_scorer,stable_session_scorer}.go`)
+- Challenge and custom-rule requests skip the decision cache entirely when a prior handler already issued a `HardDecision`, eliminating the Redis burst seen during flood floods. (`internal/pipeline/handlers/cache_check_handler.go`)
+- Challenge, blocked and default pages render into a reused buffer instead of a new one per response: the challenge page no longer allocates its ~11KB body plus the buffer growth, cutting allocation from 29.6KB to 0.5KB per rendered page. (`internal/pages/pages.go`)
+- Dashboard analytics cache TTL raised from 30s to 90s, covering the frontend's 60s polling interval so a poll is usually served from cache instead of re-reading millions of rows inside the WAF process. (`internal/api/v1/handler/analytics_handler.go`)
+- `/performance/stats` and `/cache/stats` are polled every 15s instead of every 5s. (`frontend/src/hooks/performance/usePerformance.ts`, `frontend/src/hooks/cache/useCacheStats.ts`)
+
+### Internal
+
+- The ClickHouse log writer retries a failed batch once after reconnecting and counts what it lost, so an overloaded writer no longer loses data silently. (`internal/logger/worker.go`)
+- Stage percentiles are interpolated inside their histogram bucket with 250µs steps between 0.5ms and 5ms; reporting bucket upper bounds made a 2.05ms median read as 5.0ms. (`internal/perf/collector.go`)
+- Collection is measurement only: no file under `internal/pipeline/` changed, handlers are wrapped instead of modified, and handler order and returned errors pass through untouched.
+- Collection cost stays bounded: per-stage aggregates are atomics with no per-request allocation, and the measured overhead is ~130ns and 4 allocations per request (1384ns/op collecting off vs 1514ns/op collecting on).
+- Verified: `internal/perf`, `internal/cache` and `internal/logger` unit tests including wrapper transparency against the real `pipeline.New`, percentile accuracy on uniform data, `/proc` parsers, sink retry and bounds, race-clean, `make verify`, `tsc && vite build`.
+
 ## [1.0.10] - 2026-09-11
 
 ### Changed
@@ -7,7 +33,7 @@
 - IPv6-literal upstreams work end to end: addresses are built through `app.Upstream` (`Hostname()`, `HostForURL()`, `Addr()`) instead of string concatenation, so the stream TCP/UDP proxies, the WebSocket dial, the HTTP proxy target and transport pool key, absolute `Location` rewriting and health checks all bracket correctly. (`internal/domain/app/upstream_addr.go`, `internal/stream/proxy.go`, `internal/api/v1/handler/{waf_handler,upstream_url}.go`, `internal/service/health_check_service.go`)
 - Stream apps (TCP/UDP) no longer reuse the HTTP behaviour: sessions log a pipeline trace holding the checks that actually ran (`ip_access_rule`, `under_attack`, `upstream`), the log viewer shows `n/a (stream)` for JA4/JA4H and maps the stream stage labels, and `stream_tcp`/`stream_udp` have their own rate-limit profiles counted per app+IP, disabled by default, leaving HTTP limiting untouched. (`internal/stream/proxy.go`, `internal/service/rate_limit_service.go`, `internal/model/settings.go`, `internal/api/v1/handler/rate_limit_handler.go`, `frontend/src/pages/{monitoring/Logs,security/RateLimiter}.tsx`)
 - Trusted history is class-aware, tolerance-based and dashboard-configurable: only violation-free requests extend a clean streak, violations are tallied per class (WAF rules, protocol anomaly, bot header signals) against their own thresholds and ignore rules (rule id `920280`, category `protocol_enforcement`, severity floor), the trust TTLs and cooldown come from config instead of constants, stored scoring config is merged over current defaults on read, and the log viewer reports `VIOLATION`/`RESET` per violated class instead of a bare status. (`internal/pipeline/handlers/{trusted_history_scorer,trusted_history_violations,stable_session_scorer,timing,trust_scorer}.go`, `internal/model/scoring.go`, `internal/repository/settings_repository.go`, `frontend/src/pages/{security/ScoringEngine,monitoring/Logs}.tsx`)
-- The frontend theme is a single token layer: the light theme was rebuilt palette (`#FBFBFB` page, `#FFFFFF` card, `#E5E5E5` borders, `#1B1B1B` text), dark mode gained explicit `success`/`warning`/`danger` values, the chart and map palettes moved into `--color-chart-*`/`--color-map-*` behind one `useChartTheme()` hook, the bug that made every `--color-*` consumer emit an invalid `var()` was fixed, and 326 status-colour classes, 607 arbitrary font sizes and 56 arbitrary spacing values now come from semantic tokens and named scale steps. (`frontend/src/index.css`, `frontend/src/lib/chartTheme.ts`, `frontend/src/**/*.tsx`)
+- The frontend theme is a single token layer: the light theme was rebuilt on the Cloudflare palette (`#FBFBFB` page, `#FFFFFF` card, `#E5E5E5` borders, `#1B1B1B` text), dark mode gained explicit `success`/`warning`/`danger` values, the chart and map palettes moved into `--color-chart-*`/`--color-map-*` behind one `useChartTheme()` hook, the bug that made every `--color-*` consumer emit an invalid `var()` was fixed, and 326 status-colour classes, 607 arbitrary font sizes and 56 arbitrary spacing values now come from semantic tokens and named scale steps. (`frontend/src/index.css`, `frontend/src/lib/chartTheme.ts`, `frontend/src/**/*.tsx`)
 - Typography and colour follow one rule each: Tailwind's built-in type scale only (no local or arbitrary sizes), no all-caps display text, bold reserved for labels/titles/stat values with medium elsewhere, one label and one badge size, a shared dense table header, button labels taken from tokens on a `--color-primary-strong` background, and readable muted/sidebar text in dark mode. (`frontend/src/index.css`, `frontend/src/components/ui/{badge,button,label,table}.tsx`, `frontend/src/**/*.tsx`)
 - Branding is shared: one `LogoMark` (white shield with a cut-out `VW`) serves the sidebar, the mobile header, Login and Setup, drives the regenerated `favicon.svg`/`favicon.png`, and the sidebar lost its extra sub-title. (`frontend/src/components/shared/LogoMark.tsx`, `frontend/public/favicon.{svg,png}`, `frontend/src/App.tsx`, `frontend/src/pages/auth/{Login,Setup}.tsx`)
 - The Applications list became a compact table (Mode, Upstreams, Health, Status, Under Attack, Actions) with a pulsing health dot driven by the live snapshot instead of the stored row (`Upstream.Healthy` was dropped by `omitempty`), a full-width layout that fits a long domain list on one screen, and an `enabled` switch in its own `Status` column backed by `PUT /api/v1/apps/{id}/enabled` and `App.Serving()`: a disabled app behaves like an unregistered domain for HTTP, TCP, UDP and health checks, and the response DTO now carries the flag so the switch reflects reality. (`frontend/src/pages/applications/Applications.tsx`, `frontend/src/components/ui/switch.tsx`, `internal/domain/app/app.go`, `internal/service/app_service.go`, `internal/api/v1/dto/app_dto.go`, `internal/api/v1/handler/{app_handler,waf_handler}.go`, `internal/stream/proxy.go`, `internal/migration/init_postgres.sql`)
@@ -22,6 +48,7 @@
 
 - Added regression tests for upstream address formatting and IPv6 dialing/proxying, stream traces and stream limiters, trusted-history policy, merging and violation visibility, the analytics cache, the log keyset cursor, the `enabled` response field and the ClickHouse connection options. (`internal/**/*_test.go`)
 - `const Version = "1.0.10"` in `internal/config/app_config.go`.
+
 
 ## [1.0.9] - 2026-09-05
 

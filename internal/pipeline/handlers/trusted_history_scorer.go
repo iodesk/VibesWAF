@@ -2,7 +2,9 @@ package handlers
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -17,6 +19,7 @@ const trustedHistoryCooldownKeyPrefix = "th:cooldown:"
 const trustedHistoryViolationKeyPrefix = "th:viol:"
 const trustedHistoryResetKeyPrefix = "th:reset:"
 const trustedHistoryTTL = 24 * time.Hour
+const trustedHistoryTimeout = 25 * time.Millisecond
 const trustedHistoryCooldown = time.Second
 const trustedHistoryViolationTTL = 24 * time.Hour
 const trustedHistoryResetTTL = time.Minute
@@ -28,14 +31,17 @@ type trustedHistoryRedis interface {
 	GetInt(context.Context, string) (int64, error)
 	Get(context.Context, string) (string, error)
 	Set(context.Context, string, interface{}, time.Duration) error
-	Del(context.Context, string) error
+	Del(context.Context, ...string) error
 	IncrWithCooldown(context.Context, string, string, time.Duration, time.Duration) (bool, error)
+	GetResetAndCount(context.Context, string, string) (string, string, error)
 }
 
 type TrustedHistoryScorer struct {
 	getConfig func() *model.ScoringConfig
 	redis     trustedHistoryRedis
 	appCfg    *config.AppConfig
+	gate      *trustedHistoryGate
+	readCache *trustedHistoryReadCache
 }
 
 func NewTrustedHistoryScorer(getConfig func() *model.ScoringConfig, redis *cache.RedisClient) *TrustedHistoryScorer {
@@ -51,6 +57,8 @@ func newTrustedHistoryScorer(getConfig func() *model.ScoringConfig, redis truste
 		getConfig: getConfig,
 		redis:     redis,
 		appCfg:    config.GetAppConfig(),
+		gate:      newTrustedHistoryGate(),
+		readCache: newTrustedHistoryReadCache(),
 	}
 }
 
@@ -74,21 +82,59 @@ func (h *TrustedHistoryScorer) Handle(ctx *pipeline.Context) error {
 		return nil
 	}
 
-	if reason, ok := h.consumeResetReason(ctx.ClientIP); ok {
-		ctx.AddTrace(pipeline.StageTrace{
-			Stage:  "trusted_history",
-			Result: "RESET",
-			Reason: reason,
-		})
-		return nil
+	ip := ctx.ClientIP
+	resetKey := trustedHistoryResetKeyPrefix + ip
+	countKey := trustedHistoryKeyPrefix + ip
+
+	var kind, val string
+	var luaUS int64
+
+	if cachedCount, ok := h.readCache.get(ip); ok {
+		kind = "ok"
+		val = cachedCount
+	} else {
+		t0 := time.Now()
+		redisCtx, redisCancel := context.WithTimeout(context.Background(), trustedHistoryTimeout)
+		var err error
+		kind, val, err = h.redis.GetResetAndCount(redisCtx, resetKey, countKey)
+		redisCancel()
+		luaUS = time.Since(t0).Microseconds()
+
+		if err != nil && !errors.Is(err, cache.ErrCacheDisabled) {
+			recordTHTimings(ctx, time.Duration(luaUS)*time.Microsecond, 0, 0)
+			ctx.AddTrace(pipeline.StageTrace{
+				Stage:  "trusted_history",
+				Result: "NEW",
+				Reason: "No history yet",
+			})
+			return nil
+		}
+
+		if kind == "reset" {
+			h.readCache.invalidate(ip)
+			recordTHTimings(ctx, time.Duration(luaUS)*time.Microsecond, 0, 0)
+			ctx.AddTrace(pipeline.StageTrace{
+				Stage:  "trusted_history",
+				Result: "RESET",
+				Reason: val,
+			})
+			return nil
+		}
+
+		h.readCache.set(ip, val)
 	}
 
+	localStart := time.Now()
 	violations := h.RequestViolations(ctx)
 
-	key := trustedHistoryKeyPrefix + ctx.ClientIP
-	count, err := h.redis.GetInt(context.Background(), key)
-	if err != nil {
-		// No history yet for this IP
+	var count int64
+	if val != "" {
+		count, _ = strconv.ParseInt(val, 10, 64)
+	}
+	localUS := time.Since(localStart).Microseconds()
+	recordTHTimings(ctx, time.Duration(luaUS)*time.Microsecond, luaUS, localUS)
+
+	if val == "" {
 		result, reason := "NEW", "No history yet"
 		if len(violations) > 0 {
 			result = "VIOLATION"
@@ -104,7 +150,7 @@ func (h *TrustedHistoryScorer) Handle(ctx *pipeline.Context) error {
 
 	if count >= int64(threshold) {
 		ctx.AddScore(pipeline.ScoreCategoryTrust, "trusted_history", reduction)
-		h.appCfg.LogDebug("[TRUST] Trusted history: ip=%s count=%d threshold=%d reduction=%d", ctx.ClientIP, count, threshold, reduction)
+		h.appCfg.LogDebug("[TRUST] Trusted history: ip=%s count=%d threshold=%d reduction=%d", ip, count, threshold, reduction)
 		reason := fmt.Sprintf("%d clean requests (threshold: %d)", count, threshold)
 		if len(violations) > 0 {
 			reason += " - violation on this request: " + violationClasses(violations)
@@ -130,16 +176,32 @@ func (h *TrustedHistoryScorer) Handle(ctx *pipeline.Context) error {
 	return nil
 }
 
+// recordTHTimings stores per-op microseconds into ctx.Extra for the slow-request
+// breakdown. Keys are measurement-only; no handler reads them back.
+func recordTHTimings(ctx *pipeline.Context, resetPhaseUS time.Duration, getIntUS, localUS int64) {
+	ctx.SetExtra("th_reset_us", resetPhaseUS.Microseconds())
+	ctx.SetExtra("th_getint_us", getIntUS)
+	ctx.SetExtra("th_local_us", localUS)
+}
+
 // RecordCleanRequest increments the clean request counter for an IP.
 // Called by waf_handler after action=allow.
+// The L1 gate short-circuits the Redis call when the cooldown has not elapsed,
+// matching the semantics of the Lua IncrWithCooldown script.
 func (h *TrustedHistoryScorer) RecordCleanRequest(ip string) {
 	if !h.redis.IsEnabled() {
 		return
 	}
-	ttl, cooldown := trustedHistoryTimings(h.getConfig())
+	_, cooldown := trustedHistoryTimings(h.getConfig())
+	if !h.gate.allow(ip, cooldown) {
+		return
+	}
+	ttl, _ := trustedHistoryTimings(h.getConfig())
 	key := trustedHistoryKeyPrefix + ip
 	cooldownKey := trustedHistoryCooldownKeyPrefix + ip
-	_, _ = h.redis.IncrWithCooldown(context.Background(), key, cooldownKey, ttl, cooldown)
+	redisCtx, redisCancel := context.WithTimeout(context.Background(), trustedHistoryTimeout)
+	_, _ = h.redis.IncrWithCooldown(redisCtx, key, cooldownKey, ttl, cooldown)
+	redisCancel()
 }
 
 type ViolationCount struct {
@@ -209,9 +271,13 @@ func (h *TrustedHistoryScorer) recordViolation(ip, class, detail string) Violati
 	violationTTL, _ := violationTimings(cfg, cooldown)
 	key := trustedHistoryViolationKeyPrefix + class + ":" + ip
 	cooldownKey := key + ":cooldown"
-	_, _ = h.redis.IncrWithCooldown(context.Background(), key, cooldownKey, violationTTL, cooldown)
+	redisCtx, redisCancel := context.WithTimeout(context.Background(), trustedHistoryTimeout)
+	_, _ = h.redis.IncrWithCooldown(redisCtx, key, cooldownKey, violationTTL, cooldown)
+	redisCancel()
 
-	count, err := h.redis.GetInt(context.Background(), key)
+	redisCtx, redisCancel = context.WithTimeout(context.Background(), trustedHistoryTimeout)
+	count, err := h.redis.GetInt(redisCtx, key)
+	redisCancel()
 	if err != nil {
 		return outcome
 	}
@@ -235,18 +301,16 @@ func violationClasses(violations []RequestViolation) string {
 }
 
 func (h *TrustedHistoryScorer) resetWithReason(ip, reason string) {
-	ctx := context.Background()
-
-	h.ResetHistory(ip)
-
-	for _, class := range trustedHistoryViolationClasses {
-		key := trustedHistoryViolationKeyPrefix + class + ":" + ip
-		_ = h.redis.Del(ctx, key)
-		_ = h.redis.Del(ctx, key+":cooldown")
-	}
+	h.gate.invalidate(ip)
+	h.readCache.invalidate(ip)
+	redisCtx, redisCancel := context.WithTimeout(context.Background(), trustedHistoryTimeout)
+	h.ResetHistoryWithCtx(redisCtx, ip)
+	redisCancel()
 
 	_, resetTTL := violationTimings(h.getConfig(), trustedHistoryCooldown)
-	_ = h.redis.Set(ctx, trustedHistoryResetKeyPrefix+ip, reason, resetTTL)
+	redisCtx, redisCancel = context.WithTimeout(context.Background(), trustedHistoryTimeout)
+	_ = h.redis.Set(redisCtx, trustedHistoryResetKeyPrefix+ip, reason, resetTTL)
+	redisCancel()
 }
 
 func (h *TrustedHistoryScorer) consumeResetReason(ip string) (string, bool) {
@@ -256,25 +320,31 @@ func (h *TrustedHistoryScorer) consumeResetReason(ip string) (string, bool) {
 
 	ctx := context.Background()
 	key := trustedHistoryResetKeyPrefix + ip
-
-	reason, err := h.redis.Get(ctx, key)
+	redisCtx, redisCancel := context.WithTimeout(ctx, trustedHistoryTimeout)
+	reason, err := h.redis.Get(redisCtx, key)
+	redisCancel()
 	if err != nil || reason == "" {
 		return "", false
 	}
-
-	_ = h.redis.Del(ctx, key)
+	redisCtx, redisCancel = context.WithTimeout(ctx, trustedHistoryTimeout)
+	_ = h.redis.Del(redisCtx, key)
+	redisCancel()
 	return reason, true
 }
 
 // ResetHistory resets the trusted history counter for an IP.
 // Called when an IP gets blocked or challenged.
 func (h *TrustedHistoryScorer) ResetHistory(ip string) {
+	h.readCache.invalidate(ip)
+	h.gate.invalidate(ip)
+	h.ResetHistoryWithCtx(context.Background(), ip)
+}
+
+func (h *TrustedHistoryScorer) ResetHistoryWithCtx(ctx context.Context, ip string) {
 	if !h.redis.IsEnabled() {
 		return
 	}
 	key := trustedHistoryKeyPrefix + ip
 	cooldownKey := trustedHistoryCooldownKeyPrefix + ip
-	ctx := context.Background()
-	_ = h.redis.Del(ctx, key)
-	_ = h.redis.Del(ctx, cooldownKey)
+	_ = h.redis.Del(ctx, key, cooldownKey)
 }

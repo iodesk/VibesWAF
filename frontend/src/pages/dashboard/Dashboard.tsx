@@ -1,6 +1,4 @@
 import { useTrafficAnalytics, useTopThreats, useDashboardInsights, useWAFStats } from '@/hooks/useApi'
-import { useTheme } from '@/contexts/ThemeContext'
-import { useChartTheme } from '@/lib/chartTheme'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { PerformanceMetrics } from '@/components/shared/PerformanceMetrics'
 import { WorldMap } from '@/components/shared/WorldMap'
@@ -8,25 +6,16 @@ import { StatCard } from '@/components/dashboard/StatCard'
 import { LegendItem } from '@/components/dashboard/LegendItem'
 import { CardsSkeleton, GeographySkeleton, StatsSkeleton, TrafficSkeleton } from '@/components/dashboard/DashboardSkeleton'
 import { AsyncSection } from '@/components/dashboard/AsyncSection'
+import { TrafficChart } from '@/components/dashboard/TrafficChart'
+import { InsightDoughnut } from '@/components/dashboard/InsightDoughnut'
 import { getCountryName, getCountryFlag } from '@/lib/countries'
 import {
   Shield, Activity, Globe, Lock, Zap,
   TrendingUp, MapPin, Cpu
 } from 'lucide-react'
-import { Line, Doughnut } from 'react-chartjs-2'
-import {
-  Chart as ChartJS, CategoryScale, LinearScale,
-  PointElement, LineElement, Title, Tooltip, Legend, Filler, ArcElement
-} from 'chart.js'
-import { useState } from 'react'
-
-ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Title, Tooltip, Legend, Filler, ArcElement)
+import { useMemo, useState } from 'react'
 
 export default function Dashboard() {
-  const { theme } = useTheme()
-
-  const chart = useChartTheme()
-
   const [timeRange, setTimeRange] = useState<'1d' | '7d' | '30d'>(() => {
     const saved = localStorage.getItem('dashboard-time-range')
     return (saved === '1d' || saved === '7d' || saved === '30d') ? saved : '7d'
@@ -52,7 +41,7 @@ export default function Dashboard() {
   const { data: insightsData } = insightsQuery
   const { data: wafStats } = wafStatsQuery
 
-  const chartData = analyticsData?.data || []
+  const chartData = useMemo(() => analyticsData?.data || [], [analyticsData])
   const stats = analyticsData?.summary || { total: 0, allow: 0, block: 0, block_waf: 0, block_bot: 0, challenge: 0 }
 
   const insights = {
@@ -70,10 +59,15 @@ export default function Dashboard() {
     })),
   }
 
-  const deviceInsights = {
-    deviceTypes: (insightsData?.device_types || []).map((d: { device: string; count: number }) => ({ device: d.device, count: d.count })),
-    operatingSystems: (insightsData?.os_types || []).map((o: { os: string; count: number }) => ({ os: o.os, count: o.count })),
-  }
+  const deviceTypes: { device: string; count: number }[] = useMemo(
+    () => (insightsData?.device_types || []).map((d: { device: string; count: number }) => ({ device: d.device, count: d.count })),
+    [insightsData],
+  )
+
+  const operatingSystems: { os: string; count: number }[] = useMemo(
+    () => (insightsData?.os_types || []).map((o: { os: string; count: number }) => ({ os: o.os, count: o.count })),
+    [insightsData],
+  )
 
   //const blockRate = stats.total > 0 ? ((stats.block_waf + stats.block_bot) / stats.total) * 100 : 0
 
@@ -176,86 +170,7 @@ export default function Dashboard() {
         </CardHeader>
         <CardContent className="p-5">
           {chartData.length > 0 ? (
-            <div style={{ height: 280 }}>
-              <Line
-                key={theme}
-                data={{
-                  labels: chartData.map(d => d.label),
-                  datasets: [
-                    {
-                      label: 'Clean',
-                      data: chartData.map(d => d.allow),
-                      borderColor: theme === 'dark' ? 'rgba(16, 185, 129, 0.6)' : 'rgba(5, 150, 105, 0.6)',
-                      backgroundColor: theme === 'dark' ? 'rgba(16,185,129,0.05)' : 'rgba(5,150,105,0.05)',
-                      borderWidth: 2,
-                      fill: true,
-                      tension: 0.4,
-                      pointRadius: 3,
-                      pointHoverRadius: 5,
-                      pointBackgroundColor: theme === 'dark' ? 'rgba(16, 185, 129, 0.6)' : 'rgba(5, 150, 105, 0.6)',
-                      hidden: !chartVisibility.allow,
-                    },
-                    {
-                      label: 'Challenge',
-                      data: chartData.map(d => d.challenge),
-                      borderColor: theme === 'dark' ? 'rgba(245, 158, 11, 0.6)' : 'rgba(217, 119, 6, 0.6)',
-                      backgroundColor: theme === 'dark' ? 'rgba(245,158,11,0.05)' : 'rgba(217,119,6,0.05)',
-                      borderWidth: 2,
-                      fill: true,
-                      tension: 0.4,
-                      pointRadius: 3,
-                      pointHoverRadius: 5,
-                      pointBackgroundColor: theme === 'dark' ? 'rgba(245, 158, 11, 0.6)' : 'rgba(217, 119, 6, 0.6)',
-                      hidden: !chartVisibility.challenge,
-                    },
-                    {
-                      label: 'Block',
-                      data: chartData.map(d => d.block),
-                      borderColor: theme === 'dark' ? 'rgba(239, 68, 68, 0.6)' : 'rgba(220, 38, 38, 0.6)',
-                      backgroundColor: theme === 'dark' ? 'rgba(239,68,68,0.05)' : 'rgba(220,38,38,0.05)',
-                      borderWidth: 2,
-                      fill: true,
-                      tension: 0.4,
-                      pointRadius: 3,
-                      pointHoverRadius: 5,
-                      pointBackgroundColor: theme === 'dark' ? 'rgba(239, 68, 68, 0.6)' : 'rgba(220, 38, 38, 0.6)',
-                      hidden: !chartVisibility.block,
-                    },
-                  ],
-                }}
-                options={{
-                  responsive: true,
-                  maintainAspectRatio: false,
-                  interaction: { mode: 'index', intersect: false },
-                  scales: {
-                    x: {
-                      grid: { display: false },
-                      ticks: { font: { size: 11 }, color: chart.text },
-                      border: { display: false },
-                    },
-                    y: {
-                      beginAtZero: true,
-                      grid: { color: chart.grid },
-                      ticks: { font: { size: 11 }, color: chart.text },
-                      border: { display: false },
-                    },
-                  },
-                  plugins: {
-                    legend: { display: false },
-                    tooltip: {
-                      backgroundColor: chart.tooltipBg,
-                      titleColor: chart.tooltipTitle,
-                      bodyColor: chart.tooltipBody,
-                      borderColor: chart.tooltipBorder,
-                      borderWidth: 1,
-                      padding: 10,
-                      boxPadding: 5,
-                      usePointStyle: true,
-                    },
-                  },
-                }}
-              />
-            </div>
+            <TrafficChart points={chartData} visibility={chartVisibility} />
           ) : (
             <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
               <Activity className="w-10 h-10 mb-3 opacity-20" />
@@ -499,54 +414,11 @@ export default function Dashboard() {
               <CardDescription className="text-xs">Desktop, mobile, tablet distribution</CardDescription>
             </CardHeader>
             <CardContent className="px-4 py-3">
-              {deviceInsights.deviceTypes.length > 0 ? (
-                <div style={{ height: 240, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Doughnut
-                    data={{
-                      labels: deviceInsights.deviceTypes.map(({ device }: { device: string }) => device.charAt(0).toUpperCase() + device.slice(1)),
-                      datasets: [{
-                        data: deviceInsights.deviceTypes.map(({ count }: { count: number }) => count),
-                        backgroundColor: chart.doughnut,
-                        borderColor: chart.doughnutBorder,
-                        borderWidth: 2,
-                        hoverOffset: 4,
-                      }],
-                    }}
-                    options={{
-                      responsive: true,
-                      maintainAspectRatio: false,
-                      cutout: '65%',
-                      plugins: {
-                        legend: {
-                          position: 'bottom',
-                          labels: {
-                            font: { size: 11 },
-                            color: chart.text,
-                            padding: 12,
-                            usePointStyle: true,
-                            pointStyle: 'circle',
-                          },
-                        },
-                        tooltip: {
-                          backgroundColor: chart.tooltipBg,
-                          titleColor: chart.tooltipTitle,
-                          bodyColor: chart.tooltipBody,
-                          borderColor: chart.tooltipBorder,
-                          borderWidth: 1,
-                          padding: 10,
-                          callbacks: {
-                            label: (context) => {
-                              const value = context.parsed
-                              const total = deviceInsights.deviceTypes.reduce((sum: number, { count }: { count: number }) => sum + count, 0)
-                              const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0
-                              return `${context.label}: ${value} (${percentage}%)`
-                            },
-                          },
-                        },
-                      },
-                    }}
-                  />
-                </div>
+              {deviceTypes.length > 0 ? (
+                <InsightDoughnut
+                  labels={deviceTypes.map(({ device }) => device.charAt(0).toUpperCase() + device.slice(1))}
+                  values={deviceTypes.map(({ count }) => count)}
+                />
               ) : (
                 <p className="text-xs text-muted-foreground text-center py-6">No device data yet</p>
               )}
@@ -565,54 +437,11 @@ export default function Dashboard() {
               <CardDescription className="text-xs">Windows, Android, iOS, Linux distribution</CardDescription>
             </CardHeader>
             <CardContent className="px-4 py-3">
-              {deviceInsights.operatingSystems.length > 0 ? (
-                <div style={{ height: 240, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Doughnut
-                    data={{
-                      labels: deviceInsights.operatingSystems.map(({ os }: { os: string }) => os.charAt(0).toUpperCase() + os.slice(1)),
-                      datasets: [{
-                        data: deviceInsights.operatingSystems.map(({ count }: { count: number }) => count),
-                        backgroundColor: chart.doughnut,
-                        borderColor: chart.doughnutBorder,
-                        borderWidth: 2,
-                        hoverOffset: 4,
-                      }],
-                    }}
-                    options={{
-                      responsive: true,
-                      maintainAspectRatio: false,
-                      cutout: '65%',
-                      plugins: {
-                        legend: {
-                          position: 'bottom',
-                          labels: {
-                            font: { size: 11 },
-                            color: chart.text,
-                            padding: 12,
-                            usePointStyle: true,
-                            pointStyle: 'circle',
-                          },
-                        },
-                        tooltip: {
-                          backgroundColor: chart.tooltipBg,
-                          titleColor: chart.tooltipTitle,
-                          bodyColor: chart.tooltipBody,
-                          borderColor: chart.tooltipBorder,
-                          borderWidth: 1,
-                          padding: 10,
-                          callbacks: {
-                            label: (context) => {
-                              const value = context.parsed
-                              const total = deviceInsights.operatingSystems.reduce((sum: number, { count }: { count: number }) => sum + count, 0)
-                              const percentage = total > 0 ? ((value / total) * 100).toFixed(1) : 0
-                              return `${context.label}: ${value} (${percentage}%)`
-                            },
-                          },
-                        },
-                      },
-                    }}
-                  />
-                </div>
+              {operatingSystems.length > 0 ? (
+                <InsightDoughnut
+                  labels={operatingSystems.map(({ os }) => os.charAt(0).toUpperCase() + os.slice(1))}
+                  values={operatingSystems.map(({ count }) => count)}
+                />
               ) : (
                 <p className="text-xs text-muted-foreground text-center py-6">No OS data yet</p>
               )}

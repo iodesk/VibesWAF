@@ -24,7 +24,105 @@ const (
 	historyInterval = 1 * time.Minute
 
 	writeQueueSize = 4096
+
+	getTimeout = 25 * time.Millisecond
+
+	dcL1Shards  = 256
+	dcL1TTL     = 250 * time.Millisecond
+	dcL1Cleanup = 30 * time.Second
 )
+
+// dcL1Entry marks a cache key as a known-miss for a short window.
+// When Set writes a block/challenge for the same key, the entry is deleted
+// immediately so the next GET sees the real Redis value.
+type dcL1Entry struct {
+	cachedAt time.Time
+}
+
+type dcL1Shard struct {
+	mu      sync.Mutex
+	entries map[string]dcL1Entry
+}
+
+type dcL1 struct {
+	shards [dcL1Shards]dcL1Shard
+	stopCh chan struct{}
+}
+
+func newDcL1() *dcL1 {
+	c := &dcL1{stopCh: make(chan struct{})}
+	for i := range c.shards {
+		c.shards[i].entries = make(map[string]dcL1Entry)
+	}
+	go c.cleanupLoop()
+	return c
+}
+
+func (c *dcL1) shard(key string) *dcL1Shard {
+	h := uint32(0)
+	for i := 0; i < len(key); i++ {
+		h = h*31 + uint32(key[i])
+	}
+	return &c.shards[h&(dcL1Shards-1)]
+}
+
+func (c *dcL1) knownMiss(key string) bool {
+	s := c.shard(key)
+	s.mu.Lock()
+	e, ok := s.entries[key]
+	s.mu.Unlock()
+	if !ok {
+		return false
+	}
+	if time.Since(e.cachedAt) > dcL1TTL {
+		return false
+	}
+	return true
+}
+
+func (c *dcL1) markMiss(key string) {
+	s := c.shard(key)
+	s.mu.Lock()
+	s.entries[key] = dcL1Entry{cachedAt: time.Now()}
+	s.mu.Unlock()
+}
+
+func (c *dcL1) invalidate(key string) {
+	s := c.shard(key)
+	s.mu.Lock()
+	delete(s.entries, key)
+	s.mu.Unlock()
+}
+
+func (c *dcL1) stop() {
+	select {
+	case <-c.stopCh:
+	default:
+		close(c.stopCh)
+	}
+}
+
+func (c *dcL1) cleanupLoop() {
+	ticker := time.NewTicker(dcL1Cleanup)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-c.stopCh:
+			return
+		case now := <-ticker.C:
+			for i := range c.shards {
+				s := &c.shards[i]
+				s.mu.Lock()
+				for k, e := range s.entries {
+					if now.Sub(e.cachedAt) > dcL1TTL {
+						delete(s.entries, k)
+					}
+				}
+				s.mu.Unlock()
+			}
+		}
+	}
+}
 
 type CachedDecision struct {
 	Action string `json:"action"`
@@ -78,6 +176,8 @@ type DecisionCache struct {
 	history  []HistoryPoint
 	lastSnap cacheCounters
 
+	l1 *dcL1
+
 	// Async write channel — replaces per-request goroutine.
 	writeCh chan writeEntry
 	stopCh  chan struct{}
@@ -88,6 +188,7 @@ func NewDecisionCache(redis *RedisClient) *DecisionCache {
 		redis:   redis,
 		appCfg:  config.GetAppConfig(),
 		history: make([]HistoryPoint, 0, historySize),
+		l1:      newDcL1(),
 		writeCh: make(chan writeEntry, writeQueueSize),
 		stopCh:  make(chan struct{}),
 	}
@@ -103,6 +204,7 @@ func (c *DecisionCache) Stop() {
 	default:
 		close(c.stopCh)
 	}
+	c.l1.stop()
 }
 
 func (c *DecisionCache) historyWorker() {
@@ -191,7 +293,13 @@ func (c *DecisionCache) Get(ctx *pipeline.Context) *CachedDecision {
 
 	key := c.generateKey(ctx)
 
-	rctx, cancel := context.WithTimeout(context.Background(), 10*time.Millisecond)
+	if c.l1.knownMiss(key) {
+		atomic.AddInt64(&c.counters.misses, 1)
+		c.appCfg.LogDebug("[CACHE] L1 MISS key=%s", key)
+		return nil
+	}
+
+	rctx, cancel := context.WithTimeout(context.Background(), getTimeout)
 	defer cancel()
 
 	start := time.Now()
@@ -201,6 +309,8 @@ func (c *DecisionCache) Get(ctx *pipeline.Context) *CachedDecision {
 	if err != nil {
 		if !errors.Is(err, redis.Nil) && !errors.Is(err, ErrCacheDisabled) {
 			c.appCfg.LogDebug("[CACHE] Get error key=%s: %v", key, err)
+		} else {
+			c.l1.markMiss(key)
 		}
 		return nil
 	}
@@ -243,6 +353,9 @@ func (c *DecisionCache) Set(ctx *pipeline.Context, action, source, reason string
 	}
 
 	key := c.generateKey(ctx)
+
+	c.l1.invalidate(key)
+
 	cached := CachedDecision{
 		Action: action,
 		Source: source,

@@ -113,23 +113,45 @@ const insertWafEvents = `INSERT INTO waf_events (
 	)`
 
 func (c *Clickhouse) flush(batch []LogEntry) {
+	appCfg := config.GetAppConfig()
+	appCfg.LogDebug("[ClickHouse] Flushing batch of %d entries", len(batch))
+
+	if err := c.sendBatch(context.Background(), batch); err != nil {
+		// One reconnect and one retry: a lost batch is data the WAF can never
+		// report again, so it is worth a second attempt before giving up.
+		c.failedBatches.Add(1)
+		c.markDisconnected()
+		c.reconnectIfNeeded()
+
+		if retryErr := c.sendBatch(context.Background(), batch); retryErr != nil {
+			c.lostEntries.Add(uint64(len(batch)))
+			appCfg.LogError("[ClickHouse] batch of %d entries lost after retry: %v", len(batch), retryErr)
+			return
+		}
+		c.retriedBatches.Add(1)
+		appCfg.LogWarn("[ClickHouse] batch of %d entries delivered after reconnect", len(batch))
+		return
+	}
+
+	appCfg.LogDebug("[ClickHouse] Successfully flushed %d entries", len(batch))
+}
+
+// sendBatch prepares, fills and sends one batch. It never masks an error: the
+// caller decides whether to retry and how to account for the outcome.
+func (c *Clickhouse) sendBatch(ctx context.Context, batch []LogEntry) error {
 	c.mu.RLock()
 	if !c.connected || c.conn == nil {
 		c.mu.RUnlock()
-		return
+		return fmt.Errorf("clickhouse not connected")
 	}
 	conn := c.conn
 	c.mu.RUnlock()
 
 	appCfg := config.GetAppConfig()
-	appCfg.LogDebug("[ClickHouse] Flushing batch of %d entries", len(batch))
-
-	ctx := context.Background()
 	b, err := conn.PrepareBatch(ctx, insertWafEvents)
 	if err != nil {
 		appCfg.LogError("[ClickHouse] prepare batch error: %v", err)
-		c.markDisconnected()
-		return
+		return err
 	}
 
 	for _, entry := range batch {
@@ -158,17 +180,13 @@ func (c *Clickhouse) flush(batch []LogEntry) {
 			entry.LocalLatency,
 		)
 		if err != nil {
+			c.appendErrors.Add(1)
 			appCfg.LogError("[ClickHouse] append error: %v", err)
 			continue
 		}
 	}
 
-	if err := b.Send(); err != nil {
-		appCfg.LogError("[ClickHouse] send batch error: %v", err)
-		c.markDisconnected()
-	} else {
-		appCfg.LogDebug("[ClickHouse] Successfully flushed %d entries", len(batch))
-	}
+	return b.Send()
 }
 
 func (c *Clickhouse) markDisconnected() {
