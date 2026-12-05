@@ -33,6 +33,8 @@ const defaultAppConfig: AppConfig = {
     interval: 30,
     threshold: 3,
   },
+  ssl_mode: 'auto',
+  ssl_cert_domain: '',
   advanced: {
     listen_ipv6: false,
     allow_websocket: false,

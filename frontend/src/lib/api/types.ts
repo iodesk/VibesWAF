@@ -64,6 +64,8 @@ export interface AppConfig {
   redirect_https: boolean;
   root_redirect?: string;
   health_check: HealthCheckConfig;
+  ssl_mode?: "auto" | "manual";
+  ssl_cert_domain?: string;
   advanced?: AdvancedConfig;
 }
 

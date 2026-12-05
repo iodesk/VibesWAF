@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.0.12] - 2026-12-05
+### Changed
+- Applications can select an existing SSL certificate (e.g. a wildcard) instead of requesting a new one per subdomain: `ssl_mode` (`auto`/`manual`) and `ssl_cert_domain` in the app config, stored inside the `apps.config` JSON column (no migration needed). (`internal/domain/app/app.go`)
+- Application form gains an **SSL Certificate** section with an Auto/Manual switch and a certificate picker fed by the existing certificate list; any certificate can be selected (wildcard, `default`, other zones), validation only requires the certificate to exist. (`frontend/src/pages/applications/tabs/BasicTab.tsx`, `internal/domain/app/app.go`)
+- Manual SSL mode links the app domain to the chosen certificate directory in `CERT_DIR` (symlink, with a file-copy fallback) and skips ACME issuance for both HTTP and stream apps; the stream nginx conf resolves `ssl_certificate` from the selected cert. (`internal/service/certificate_service.go`, `internal/stream/nginx.go`, `internal/service/app_service.go`)
+- Stream app updates regenerate the nginx stream conf so a changed certificate selection takes effect. (`internal/service/app_service.go`)
+- Manual certificate selection is validated server-side (record + files on disk) before the app is created or updated. (`internal/domain/app/app.go`, `internal/service/app_service.go`)
+### Fixed
+- Deleting a certificate (single or bulk) now removes the certificate files from `CERT_DIR` regardless of whether acme.sh is installed; previously the file removal was gated on a non-nil ACME service, so with ACME unavailable only the database row was deleted. (`internal/service/certificate_service.go`)
+- Certificate deletion also removes manual per-app cert links that pointed at the deleted certificate, and now also deletes acme.sh's internal per-domain data including the `_ecc` variant directory, so re-issuing a deleted domain no longer hits "already issued". (`internal/service/certificate_service.go`, `internal/acme/service.go`)
+- Switching an app to a manual certificate now replaces a stale per-domain cert directory (left behind by a failed auto-issue, which blocked the manual link and left the app on the default certificate) with the link to the selected certificate. (`internal/service/certificate_service.go`)
+- Selecting a certificate whose domain is the app's own domain no longer produces a self-referencing cert link that destroyed the real certificate directory; it now removes any stale self link and leaves the real directory alone. (`internal/service/certificate_service.go`)
+
 ## [1.0.11] - 2026-09-20
 
 ### Changed

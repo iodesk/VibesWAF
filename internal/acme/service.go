@@ -376,9 +376,10 @@ func (s *Service) RemoveWildcard(baseDomain string) error {
 	wildcardCertDir := filepath.Join(s.certDir, "wildcard."+baseDomain)
 	os.RemoveAll(wildcardCertDir)
 
-	// Remove acme.sh internal cert dir
-	acmeCertDir := filepath.Join(s.acmeHome, wildcardDomain)
-	os.RemoveAll(acmeCertDir)
+	// Remove acme.sh internal cert dirs
+	for _, name := range []string{wildcardDomain, wildcardDomain + "_ecc"} {
+		os.RemoveAll(filepath.Join(s.acmeHome, name))
+	}
 
 	config.GetAppConfig().LogInfo("[ACME] Removed wildcard cert data for %s", baseDomain)
 	return nil
@@ -388,8 +389,9 @@ func (s *Service) RemoveCert(domain string) error {
 	certDir := filepath.Join(s.certDir, domain)
 	os.RemoveAll(certDir)
 
-	acmeCertDir := filepath.Join(s.acmeHome, domain)
-	os.RemoveAll(acmeCertDir)
+	for _, name := range []string{domain, domain + "_ecc"} {
+		os.RemoveAll(filepath.Join(s.acmeHome, name))
+	}
 
 	config.GetAppConfig().LogInfo("[ACME] Removed cert data for %s", domain)
 	return nil

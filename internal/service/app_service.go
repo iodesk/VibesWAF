@@ -92,6 +92,12 @@ func (s *AppService) CreateApp(a *app.App) error {
 		return fmt.Errorf("validation failed: %w", err)
 	}
 
+	if a.UsesManualSSL() {
+		if err := s.certService.ValidateManualCert(a.Config.SSLCertDomain, a.Domain); err != nil {
+			return fmt.Errorf("manual ssl certificate invalid: %w", err)
+		}
+	}
+
 	if a.IsStream() {
 		if err := s.resolveStreamPort(a); err != nil {
 			return err
@@ -113,7 +119,11 @@ func (s *AppService) CreateApp(a *app.App) error {
 	if a.IsStream() {
 		s.setupStream(a)
 	} else {
-		if s.acmeService != nil {
+		if a.UsesManualSSL() {
+			if err := s.certService.LinkManualCert(a.Domain, a.Config.SSLCertDomain); err != nil {
+				cfg.LogWarn("[AppService] Failed to link manual cert for %s: %v", a.Domain, err)
+			}
+		} else if s.acmeService != nil {
 			if err := s.certService.SyncFromACME(a.Domain, a.ID); err != nil {
 				if err := s.certService.IssueDomain(a.Domain, a.ID); err != nil {
 					cfg.LogWarn("[AppService] Failed to auto-issue cert for %s: %v", a.Domain, err)
@@ -128,15 +138,20 @@ func (s *AppService) CreateApp(a *app.App) error {
 
 func (s *AppService) UpdateApp(a *app.App) error {
 	cfg := config.GetAppConfig()
-	if cfg.DemoMode {
-		existing, _ := s.repo.GetByID(a.ID)
-		if existing != nil && existing.Domain == cfg.DemoDomain {
-			return fmt.Errorf("cannot modify immortal domain in demo mode")
-		}
+	existing, _ := s.repo.GetByID(a.ID)
+
+	if cfg.DemoMode && existing != nil && existing.Domain == cfg.DemoDomain {
+		return fmt.Errorf("cannot modify immortal domain in demo mode")
 	}
 
 	if err := a.Validate(); err != nil {
 		return fmt.Errorf("validation failed: %w", err)
+	}
+
+	if a.UsesManualSSL() {
+		if err := s.certService.ValidateManualCert(a.Config.SSLCertDomain, a.Domain); err != nil {
+			return fmt.Errorf("manual ssl certificate invalid: %w", err)
+		}
 	}
 
 	if a.IsStream() {
@@ -157,9 +172,19 @@ func (s *AppService) UpdateApp(a *app.App) error {
 	cfg.LogInfo("[AppService] Updated app: %s", a.ID)
 
 	if a.IsStream() {
+		s.nginxManager.RemoveConf(a.ID)
 		s.streamProxy.StopForApp(a.ID)
 		s.setupStream(a)
 	} else {
+		if a.UsesManualSSL() {
+			if err := s.certService.LinkManualCert(a.Domain, a.Config.SSLCertDomain); err != nil {
+				cfg.LogWarn("[AppService] Failed to link manual cert for %s: %v", a.Domain, err)
+			}
+		} else if existing != nil && existing.UsesManualSSL() {
+			if err := s.certService.UnlinkManualCert(a.Domain); err != nil {
+				cfg.LogWarn("[AppService] Failed to remove manual cert link for %s: %v", a.Domain, err)
+			}
+		}
 		s.healthChecker.Stop(a.ID)
 		s.healthChecker.Start(a)
 	}
@@ -189,6 +214,12 @@ func (s *AppService) DeleteApp(id string) error {
 		s.nginxManager.Reload()
 	} else {
 		s.healthChecker.Stop(id)
+	}
+
+	if existing != nil && existing.UsesManualSSL() {
+		if err := s.certService.UnlinkManualCert(existing.Domain); err != nil {
+			cfg.LogWarn("[AppService] Failed to remove manual cert link for %s: %v", existing.Domain, err)
+		}
 	}
 
 	return nil
@@ -305,6 +336,13 @@ func (s *AppService) setupStream(a *app.App) {
 
 	if err := s.streamProxy.StartForApp(a); err != nil {
 		config.GetAppConfig().LogError("[AppService] Failed to start stream proxy: %v", err)
+	}
+
+	if a.UsesManualSSL() {
+		if err := s.certService.LinkManualCert(a.Domain, a.Config.SSLCertDomain); err != nil {
+			config.GetAppConfig().LogWarn("[AppService] Failed to link manual cert for %s: %v", a.Domain, err)
+		}
+		return
 	}
 
 	if s.acmeService != nil {

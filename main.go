@@ -121,7 +121,7 @@ func main() {
 	ipAccessService := service.NewIPAccessService(repos.IPAccess)
 	defer ipAccessService.Stop()
 	ipReputationService := service.NewIPReputationService(repos.IPReputation, repos.Settings)
-	certificateService := service.NewCertificateService(repos.Certificate, acmeService)
+	certificateService := service.NewCertificateService(repos.Certificate, repos.App, acmeService)
 
 	maxmindPath := getEnvOrDefault("MAXMIND_DB_PATH", "/opt/maxmind")
 	maxmindService, err := service.NewMaxMindService(maxmindPath)

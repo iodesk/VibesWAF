@@ -5,6 +5,7 @@ import (
 	"net"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
@@ -18,11 +19,12 @@ import (
 
 type CertificateService struct {
 	repo        *repository.CertificateRepository
+	appRepo     repository.AppRepository
 	acmeService *acme.Service
 	certDir     string
 }
 
-func NewCertificateService(repo *repository.CertificateRepository, acmeService *acme.Service) *CertificateService {
+func NewCertificateService(repo *repository.CertificateRepository, appRepo repository.AppRepository, acmeService *acme.Service) *CertificateService {
 	certDir := os.Getenv("CERT_DIR")
 	if certDir == "" {
 		certDir = "/opt/certs"
@@ -30,6 +32,7 @@ func NewCertificateService(repo *repository.CertificateRepository, acmeService *
 
 	return &CertificateService{
 		repo:        repo,
+		appRepo:     appRepo,
 		acmeService: acmeService,
 		certDir:     certDir,
 	}
@@ -257,12 +260,7 @@ func (s *CertificateService) DeleteCertificate(domain string) error {
 		return fmt.Errorf("certificate not found: %w", err)
 	}
 
-	if cert.WildcardEnabled && s.acmeService != nil {
-		base := strings.TrimPrefix(domain, "*.")
-		s.acmeService.RemoveWildcard(base)
-	} else if s.acmeService != nil {
-		s.acmeService.RemoveCert(domain)
-	}
+	s.removeCertFiles(domain, cert.WildcardEnabled)
 
 	if err := s.repo.DeleteByDomain(domain); err != nil {
 		config.GetAppConfig().LogError("[CertService] Failed to delete certificate %s: %v", domain, err)
@@ -273,12 +271,45 @@ func (s *CertificateService) DeleteCertificate(domain string) error {
 	return nil
 }
 
+func (s *CertificateService) removeCertFiles(domain string, wildcard bool) {
+	s.unlinkAppsUsingCert(domain)
+
+	dir := domain
+	if wildcard {
+		dir = s.CertDirFor(domain)
+	}
+	certDir := filepath.Join(s.certDir, dir)
+	if err := os.RemoveAll(certDir); err != nil {
+		config.GetAppConfig().LogError("[CertService] Failed to remove cert files %s: %v", certDir, err)
+	} else {
+		config.GetAppConfig().LogInfo("[CertService] Removed cert files %s", certDir)
+	}
+
+	if s.acmeService == nil {
+		return
+	}
+	if wildcard {
+		base := strings.TrimPrefix(domain, "*.")
+		s.acmeService.RemoveWildcard(base)
+	} else {
+		s.acmeService.RemoveCert(domain)
+	}
+}
+
 func (s *CertificateService) BulkDeleteCertificates(domains []string) (int, error) {
 	if len(domains) == 0 {
 		return 0, fmt.Errorf("no domains provided")
 	}
 
 	config.GetAppConfig().LogInfo("[CertService] Bulk delete requested for %d certificates", len(domains))
+
+	for _, domain := range domains {
+		cert, err := s.repo.GetByDomain(domain)
+		if err != nil {
+			continue
+		}
+		s.removeCertFiles(domain, cert.WildcardEnabled)
+	}
 
 	deleted, err := s.repo.BulkDelete(domains)
 	if err != nil {
@@ -577,6 +608,141 @@ func (s *CertificateService) getCertificateIssuer(domain string) (string, error)
 	}
 
 	return issuerStr, nil
+}
+
+func (s *CertificateService) unlinkAppsUsingCert(certDomain string) {
+	if s.appRepo == nil {
+		return
+	}
+
+	apps, err := s.appRepo.ListAll()
+	if err != nil {
+		config.GetAppConfig().LogError("[CertService] Failed to list apps for manual cert cleanup: %v", err)
+		return
+	}
+
+	for _, a := range apps {
+		if a.UsesManualSSL() && a.Config.SSLCertDomain == certDomain {
+			if err := s.UnlinkManualCert(a.Domain); err != nil {
+				config.GetAppConfig().LogWarn("[CertService] Failed to remove manual cert link for %s: %v", a.Domain, err)
+			}
+		}
+	}
+}
+
+func (s *CertificateService) CertDirFor(certDomain string) string {
+	if strings.HasPrefix(certDomain, "*.") {
+		return "wildcard." + strings.TrimPrefix(certDomain, "*.")
+	}
+	return certDomain
+}
+
+func (s *CertificateService) ValidateManualCert(certDomain, appDomain string) error {
+	if _, err := s.repo.GetByDomain(certDomain); err != nil {
+		return fmt.Errorf("certificate %s not found", certDomain)
+	}
+
+	dir := s.CertDirFor(certDomain)
+	certPath := filepath.Join(s.certDir, dir, "fullchain.pem")
+	keyPath := filepath.Join(s.certDir, dir, "key.pem")
+
+	if _, err := os.Stat(certPath); err != nil {
+		return fmt.Errorf("certificate files not found on filesystem for %s", certDomain)
+	}
+	if _, err := os.Stat(keyPath); err != nil {
+		return fmt.Errorf("key file not found on filesystem for %s", certDomain)
+	}
+
+	return nil
+}
+
+func (s *CertificateService) LinkManualCert(appDomain, certDomain string) error {
+	dir := s.CertDirFor(certDomain)
+	target := filepath.Join(s.certDir, dir)
+	link := filepath.Join(s.certDir, appDomain)
+
+	if target == link {
+		if info, err := os.Lstat(link); err == nil && info.Mode()&os.ModeSymlink != 0 {
+			if err := os.Remove(link); err != nil {
+				return fmt.Errorf("failed to remove stale self cert link for %s: %w", appDomain, err)
+			}
+			config.GetAppConfig().LogWarn("[CertService] Removed stale self-referencing cert link for %s; re-issue the certificate to restore its files", appDomain)
+		}
+		return nil
+	}
+
+	info, err := os.Lstat(link)
+	if err == nil {
+		if info.Mode()&os.ModeSymlink != 0 {
+			if err := os.Remove(link); err != nil {
+				return fmt.Errorf("failed to remove existing manual cert link: %w", err)
+			}
+		} else {
+			if err := os.RemoveAll(link); err != nil {
+				return fmt.Errorf("failed to remove existing cert directory for %s: %w", appDomain, err)
+			}
+			config.GetAppConfig().LogInfo("[CertService] Removed existing cert dir %s for manual cert switch", link)
+		}
+	}
+
+	if err := os.Symlink(target, link); err != nil {
+		if os.IsExist(err) {
+			return nil
+		}
+		if copyErr := s.copyCertFiles(appDomain, target); copyErr != nil {
+			return fmt.Errorf("failed to link manual certificate: %v (copy fallback: %w)", err, copyErr)
+		}
+		config.GetAppConfig().LogInfo("[CertService] Copied manual certificate %s to %s (symlink unavailable)", certDomain, link)
+		return nil
+	}
+
+	config.GetAppConfig().LogInfo("[CertService] Linked %s to manual certificate %s", appDomain, certDomain)
+	return nil
+}
+
+func (s *CertificateService) copyCertFiles(appDomain, targetDir string) error {
+	srcCert := filepath.Join(targetDir, "fullchain.pem")
+	srcKey := filepath.Join(targetDir, "key.pem")
+
+	certData, err := os.ReadFile(srcCert)
+	if err != nil {
+		return fmt.Errorf("read fullchain: %w", err)
+	}
+	keyData, err := os.ReadFile(srcKey)
+	if err != nil {
+		return fmt.Errorf("read key: %w", err)
+	}
+
+	dstDir := filepath.Join(s.certDir, appDomain)
+	if err := os.MkdirAll(dstDir, 0755); err != nil {
+		return fmt.Errorf("create cert dir: %w", err)
+	}
+	if err := os.WriteFile(filepath.Join(dstDir, "fullchain.pem"), certData, 0644); err != nil {
+		return fmt.Errorf("write fullchain: %w", err)
+	}
+	if err := os.WriteFile(filepath.Join(dstDir, "key.pem"), keyData, 0644); err != nil {
+		return fmt.Errorf("write key: %w", err)
+	}
+
+	return nil
+}
+
+func (s *CertificateService) UnlinkManualCert(appDomain string) error {
+	link := filepath.Join(s.certDir, appDomain)
+
+	info, err := os.Lstat(link)
+	if err != nil {
+		return nil
+	}
+	if info.Mode()&os.ModeSymlink == 0 {
+		return nil
+	}
+	if err := os.Remove(link); err != nil {
+		return fmt.Errorf("failed to remove manual cert link: %w", err)
+	}
+
+	config.GetAppConfig().LogInfo("[CertService] Removed manual cert link for %s", appDomain)
+	return nil
 }
 
 func (s *CertificateService) logAction(certID int, domain, action, status, message string) {

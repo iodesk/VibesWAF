@@ -16,7 +16,7 @@ const (
 	maxLogBackups = 3
 )
 
-const Version = "1.0.11"
+const Version = "1.0.12"
 
 type AppConfig struct {
 	Debug                  bool

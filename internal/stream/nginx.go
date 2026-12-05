@@ -89,7 +89,7 @@ func (m *NginxManager) buildConf(a *app.App) string {
 	if a.Config.StreamConfig != "" {
 		conf := a.Config.StreamConfig
 		conf = m.injectListen(conf, listenPort)
-		conf = m.injectSSL(conf, certDir, a.Domain)
+		conf = m.injectSSL(conf, a, certDir)
 		conf = m.injectProxyPass(conf, fmt.Sprintf("127.0.0.1:%d", backendPort))
 		conf = m.injectProxyProtocol(conf)
 		return conf
@@ -98,18 +98,24 @@ func (m *NginxManager) buildConf(a *app.App) string {
 	return m.defaultConf(a, certDir, listenPort, backendPort)
 }
 
+func (m *NginxManager) certPathsFor(a *app.App, certDir string) (string, string) {
+	dir := a.CertDirName()
+	certPath := filepath.Join(certDir, dir, "fullchain.pem")
+	keyPath := filepath.Join(certDir, dir, "key.pem")
+	if _, err := os.Stat(certPath); os.IsNotExist(err) {
+		certPath = filepath.Join(certDir, "default", "fullchain.pem")
+		keyPath = filepath.Join(certDir, "default", "key.pem")
+	}
+	return certPath, keyPath
+}
+
 func (m *NginxManager) defaultConf(a *app.App, certDir string, listenPort, backendPort int) string {
 	var sb strings.Builder
 	scheme := a.StreamScheme()
 	domain := a.Domain
 	upstreamName := sanitizeID(domain)
 
-	certPath := fmt.Sprintf("%s/%s/fullchain.pem", certDir, domain)
-	keyPath := fmt.Sprintf("%s/%s/key.pem", certDir, domain)
-	if _, err := os.Stat(certPath); os.IsNotExist(err) {
-		certPath = fmt.Sprintf("%s/default/fullchain.pem", certDir)
-		keyPath = fmt.Sprintf("%s/default/key.pem", certDir)
-	}
+	certPath, keyPath := m.certPathsFor(a, certDir)
 
 	sb.WriteString(fmt.Sprintf("# app: %s (%s)\n", a.ID, domain))
 
@@ -148,13 +154,8 @@ func (m *NginxManager) injectListen(conf string, listenPort int) string {
 	return m.replaceLine(conf, "listen ", listenLine)
 }
 
-func (m *NginxManager) injectSSL(conf, certDir, domain string) string {
-	certPath := fmt.Sprintf("%s/%s/fullchain.pem", certDir, domain)
-	keyPath := fmt.Sprintf("%s/%s/key.pem", certDir, domain)
-	if _, err := os.Stat(certPath); os.IsNotExist(err) {
-		certPath = fmt.Sprintf("%s/default/fullchain.pem", certDir)
-		keyPath = fmt.Sprintf("%s/default/key.pem", certDir)
-	}
+func (m *NginxManager) injectSSL(conf string, a *app.App, certDir string) string {
+	certPath, keyPath := m.certPathsFor(a, certDir)
 
 	certLine := fmt.Sprintf("ssl_certificate     %s;", certPath)
 	keyLine := fmt.Sprintf("ssl_certificate_key %s;", keyPath)

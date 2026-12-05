@@ -35,7 +35,37 @@ type AppConfig struct {
 	RootRedirect  string            `json:"root_redirect,omitempty"`
 	HealthCheck   HealthCheckConfig `json:"health_check"`
 
+	SSLMode       string `json:"ssl_mode,omitempty"`
+	SSLCertDomain string `json:"ssl_cert_domain,omitempty"`
+
 	Advanced AdvancedConfig `json:"advanced"`
+}
+
+const (
+	SSLModeAuto   = "auto"
+	SSLModeManual = "manual"
+)
+
+func (a *App) UsesManualSSL() bool {
+	return a.Config.SSLMode == SSLModeManual && a.Config.SSLCertDomain != ""
+}
+
+func (a *App) CertDirName() string {
+	domain := a.Domain
+	if a.UsesManualSSL() {
+		domain = a.Config.SSLCertDomain
+	}
+	if strings.HasPrefix(domain, "*.") {
+		return "wildcard." + strings.TrimPrefix(domain, "*.")
+	}
+	return domain
+}
+
+func (a *App) ResolvedCertDomain() string {
+	if a.UsesManualSSL() {
+		return a.Config.SSLCertDomain
+	}
+	return a.Domain
 }
 
 type HealthCheckConfig struct {
@@ -319,6 +349,15 @@ func (a *App) Validate() error {
 	}
 	if adv.RequestSizeLimit < 0 {
 		return fmt.Errorf("request_size_limit must be >= 0")
+	}
+	switch a.Config.SSLMode {
+	case "", SSLModeAuto:
+	case SSLModeManual:
+		if a.Config.SSLCertDomain == "" {
+			return fmt.Errorf("ssl_cert_domain is required when ssl_mode is manual")
+		}
+	default:
+		return fmt.Errorf("invalid ssl_mode: %s", a.Config.SSLMode)
 	}
 	if adv.Cache.Enabled && adv.Cache.TTL <= 0 {
 		return fmt.Errorf("cache ttl must be > 0 when cache is enabled")

@@ -4,7 +4,8 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { Plus, Trash2, ArrowRightLeft, Info } from 'lucide-react'
+import { Plus, Trash2, ArrowRightLeft, Info, ShieldCheck } from 'lucide-react'
+import { useSSLCertificates } from '@/hooks/ssl/useSSLCertificates'
 import type { AppCreateRequest, AppConfig, Upstream } from '@/lib/api-client'
 
 function TagInput({ tags, onChange, placeholder, uppercase }: {
@@ -98,6 +99,10 @@ server {
 
 export function BasicTab({ formData, isEdit, setFormData, updateConfig }: BasicTabProps) {
   const [idManuallyEdited, setIdManuallyEdited] = useState(false)
+  const { certificates } = useSSLCertificates()
+
+  const sslMode = formData.config.ssl_mode || 'auto'
+  const availableCerts = certificates.filter(c => c.status === 'valid' || c.status === 'expiring_soon')
 
   const generateIdFromDomain = (domain: string): string => {
     if (!domain) return ''
@@ -448,6 +453,49 @@ export function BasicTab({ formData, isEdit, setFormData, updateConfig }: BasicT
           </Card>
         </div>
       )}
+
+      {/* SSL Certificate */}
+      <div className="space-y-3">
+        <h2 className="text-sm font-semibold text-foreground">SSL Certificate</h2>
+        <Card className="shadow-none border-border">
+          <CardContent className="p-6 space-y-4">
+            <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg border border-border">
+              <div className="space-y-0.5">
+                <Label className="font-bold">Manual Certificate</Label>
+                <p className="text-sm text-muted-foreground">Use an existing certificate (e.g. wildcard) instead of requesting a new one</p>
+              </div>
+              <Switch
+                checked={sslMode === 'manual'}
+                onCheckedChange={(c) => updateConfig('ssl_mode', c ? 'manual' : 'auto')}
+              />
+            </div>
+
+            {sslMode === 'manual' && (
+              <div className="space-y-2">
+                <Label className="font-bold text-muted-foreground">Certificate</Label>
+                <select
+                  className="flex h-9 w-full rounded-lg border border-input bg-background px-3 text-xs font-semibold text-foreground focus:ring-2 focus:ring-ring outline-none"
+                  value={formData.config.ssl_cert_domain || ''}
+                  onChange={(e) => updateConfig('ssl_cert_domain', e.target.value)}
+                >
+                  <option value="">Select a certificate</option>
+                  {availableCerts.map(cert => (
+                    <option key={cert.domain} value={cert.domain}>
+                      {cert.domain} ({cert.issuer || 'unknown'}, expires {new Date(cert.expires_at).toLocaleDateString()})
+                    </option>
+                  ))}
+                </select>
+                <div className="flex items-start gap-2 p-3 bg-muted/50 rounded-lg border border-border">
+                  <ShieldCheck className="w-3.5 h-3.5 text-primary mt-0.5 shrink-0" />
+                  <p className="text-sm text-muted-foreground">
+                    No new certificate will be requested for this domain. The selected certificate must cover the app domain.
+                  </p>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
 
       {/* Health Check (HTTP/HTTPS only) */}
       {!isStream && (
