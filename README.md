@@ -46,7 +46,7 @@ Live demo at [vibeswaf.tailgo.com](https://vibeswaf.tailgo.com)
 
 ## How it works
 
-Nginx 1.30.4 handles TLS termination with dynamic SSL (no restart via [nginx-ssl-dynamic](https://github.com/iodesk/nginx-ssl-dynamic)) and JA4 fingerprinting via [ja4-nginx-module](https://github.com/iodesk/ja4-nginx-module). All WAF logic runs in Go.
+Nginx 1.30.7 handles TLS termination with dynamic SSL (no restart via [nginx-ssl-dynamic](https://github.com/iodesk/nginx-ssl-dynamic)) and JA4 fingerprinting via [ja4-nginx-module](https://github.com/iodesk/ja4-nginx-module). All WAF logic runs in Go.
 
 ```
 Request -> Nginx 1.30.4 (SSL + JA4) -> Go WAF Pipeline -> Phase 1 (Hard Rules) -> Phase 2 (Scoring) -> Phase 3 (Decision) -> Phase 4 (Response) -> Upstream
